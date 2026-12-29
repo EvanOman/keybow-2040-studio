@@ -1,0 +1,64 @@
+name: macOS CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: macos-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  macos-apple-silicon:
+    name: macOS Apple Silicon (Web, RP2040, Python & Mac Kit)
+    runs-on: macos-15
+    timeout-minutes: 18
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            emulator/rp2040-cpu/package-lock.json
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install locked Node dependencies & run Web + RP2040 ARM suites
+        run: |
+          npm ci --no-audit --no-fund
+          npm run typecheck
+          npm test
+          npm run build
+          (cd emulator/rp2040-cpu && npm ci --no-audit --no-fund && npm test)
+          python3 -m keybowctl rp2040-probe
+
+      - name: Install Python package & run all unit + E2E integration suites
+        run: |
+          python3 -m pip install --no-cache-dir -e ".[render]"
+          python3 -m unittest discover -s emulator/keybow_emu/tests -v
+          python3 -m unittest discover -s bridge/tests -v
+          python3 -m unittest discover -s diff_harness/tests -v
+          python3 -m unittest discover -s optical_hil/tests -v
+          python3 -m unittest discover -s keybowctl/tests -v
+          python3 -m unittest discover -s tests/integration -v
+
+      - name: Verify macOS portable kit packaging & launcher syntax
+        run: |
+          bash -n scripts/*.sh scripts/start-mac.command
+          ./scripts/package-mac-kit.sh --skip-build
+          test -s release/keybow-wonder-studio-mac-kit.tar.gz
+          test -s release/keybow-wonder-studio-mac-kit.zip

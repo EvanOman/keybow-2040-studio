@@ -131,3 +131,8 @@ bash scripts/prep-public-check.sh
 ```
 
 When opening a PR, please state explicitly which checks ran in simulation/emulation and which (if any) were verified on physical Keybow 2040 hardware.
+
+### GitHub Actions Workflows
+- `.github/workflows/ci.yml` runs the fast required Linux suite on every push and PR (Web Studio + RP2040 ARM CPU, Python 3.11 & 3.12 unit + E2E integration, headless Chromium browser E2E against live `bridge --emu`, and `prep-public` hygiene + Mac kit packaging).
+- `.github/workflows/macos-ci.yml` runs native Apple Silicon (`macos-15`) verification of Web Studio, RP2040 CPU, Python 3.12, and Mac kit packaging independently so GitHub's hosted macOS runner queue never blocks core CI feedback.
+- Physical USB-C Keybow 2040 and live webcam HIL tests are intentionally excluded from hosted CI and run locally via `keybowctl diff` and `keybowctl optical`.
