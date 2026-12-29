@@ -1,5 +1,7 @@
 .arcade-stage {
-  color: var(--ink);
+  color: var(--paper);
+  background-color: #15252e;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32'%3E%3Cpath d='M0 32V0H32' fill='none' stroke='%23a9cdde' stroke-opacity='.12'/%3E%3C/svg%3E");
   container-type: inline-size;
 }
 .arcade-stage .arcade-header {
@@ -44,7 +46,7 @@
   height: 16px;
   background: var(--paper);
   border: 2px solid var(--ink);
-  border-radius: 100px;
+  border-radius: 4px;
   overflow: hidden;
 }
 .game-meter > div {
@@ -70,7 +72,7 @@
   place-items: center;
   width: 100%;
   height: 100%;
-  border-radius: 21%;
+  border-radius: 10%;
   background: var(--paper);
   color: var(--ink);
   border: 2.5px solid var(--ink);
@@ -106,7 +108,7 @@
 }
 
 .arcade-stage.pond {
-  background: #92e4ee;
+  background-color: #123b41;
 }
 .frog-legend .arcade-pill {
   padding: 0 8px 0 4px;
@@ -126,35 +128,36 @@
   max-width: clamp(240px, calc(100svh - 370px), 382px);
 }
 .pond .arcade-tile {
-  background: #dafac9;
-  border-radius: 44%;
+  background: #c6ffb0;
+  border-radius: 16%;
   box-shadow: 0 4px #308879;
 }
 .pond .arcade-tile[data-cell='empty'] {
-  background: #afece7;
-  border-color: #63c6cc;
-  box-shadow: 0 3px #55bbc6;
+  background: #1d5052;
+  border-color: #347373;
+  box-shadow: 0 3px #072930;
 }
 .pond .arcade-tile[data-cell='gold'] {
   background: #fff6be;
 }
 .pond .arcade-tile[data-cell='crab'] {
   background: #ffd3be;
-  border-radius: 22%;
+  border-radius: 10%;
   box-shadow: 0 4px #bf5342;
 }
 .pond .arcade-float-pop {
   white-space: nowrap;
   border: 2px solid currentColor;
-  border-radius: 30px;
+  border-radius: 4px;
+  font-family: var(--mono);
   padding: 2px 7px;
   color: var(--ink);
   text-shadow: none;
 }
 .pond .arcade-tile > span:first-child:not(.arcade-float-pop) {
-  inset: -6%;
-  width: 112%;
-  height: 112%;
+  inset: 4%;
+  width: 92%;
+  height: 92%;
 }
 .pond .arcade-tile[data-cell='empty'] svg {
   inset: 11%;
@@ -163,26 +166,28 @@
 }
 
 .arcade-stage.lightning {
-  background: #ffd853;
+  background-color: #1b2937;
 }
 .lightning .arcade-grid-4x4,
 .spaceport .arcade-grid-4x4 {
   background: var(--ink);
-  border-radius: 8%;
+  border-radius: 12px;
   padding: 3%;
 }
 .lightning .arcade-tile,
 .spaceport .arcade-tile {
-  background: #567381;
+  background: #425665;
   border: none;
   box-shadow: 0 4px #0a1d25;
 }
 .zap-dial {
+  color: var(--ink);
   width: 98%;
   max-width: 290px;
 }
 .zap-readout {
-  font-size: clamp(21px, 4cqw, 32px);
+  font: 700 clamp(21px, 4cqw, 32px) var(--mono);
+  color: var(--cyan);
   font-weight: 950;
 }
 .zap-splits {
@@ -194,10 +199,10 @@
 }
 
 .arcade-stage.echo {
-  background: #25636b;
+  background-color: #172743;
 }
 .echo .arcade-tile {
-  background: #367f84;
+  background: #26415c;
 }
 .echo .arcade-tile > span:first-child:not(.arcade-bounce) {
   inset: 12%;
@@ -212,7 +217,7 @@
   width: 17px;
   height: 17px;
   border: 2px solid var(--ink);
-  border-radius: 50%;
+  border-radius: 3px;
   background: var(--paper);
 }
 .echo .arcade-ring-burst {
@@ -220,7 +225,7 @@
 }
 
 .arcade-stage.spaceport {
-  background: #a0daff;
+  background-color: #182d4c;
 }
 .launchpad {
   display: flex;
@@ -241,6 +246,7 @@
 }
 .launchpad .game-meter svg {
   position: absolute;
+  color: var(--ink);
   left: 4px;
   bottom: 9px;
   width: 20px;
@@ -251,18 +257,17 @@
 .rocket {
   width: min(74%, 220px);
   aspect-ratio: 1;
-  border-bottom: 8px solid var(--ink);
+  border-bottom: 5px solid var(--cyan);
 }
 .spaceport .arcade-tile {
   touch-action: none;
 }
 
 .arcade-stage.garden {
-  background: #dff3a9;
+  background-color: #19342c;
 }
 .garden .arcade-tile {
-  background: #8ae099;
-  border-radius: 39% 46% 28% 30%;
+  background: #337659;
 }
 .puppy-radar {
   position: relative;
@@ -296,7 +301,7 @@
 }
 
 .arcade-stage.band {
-  background: #ffb39a;
+  background-color: #292f37;
 }
 .band .arcade-btn {
   padding: 8px 12px;
@@ -321,7 +326,7 @@
   background: #ffcf34;
 }
 .beat-steps [data-current='true'] {
-  background: var(--ink);
+  background: var(--signal);
   transform: scaleY(1.25);
 }
 .beat-kit {
@@ -354,6 +359,73 @@
   background: var(--paper);
 }
 
+.arcade-stage button:focus-visible {
+  outline-color: var(--cyan);
+}
+.arcade-stage .score-live,
+.arcade-stage .combo {
+  background: var(--lime);
+}
+.arcade-stage .combo {
+  background: #ffbe47;
+}
+.pond .arcade-ring-burst {
+  color: var(--lime);
+}
+.arcade-stage .arcade-header > .game-row {
+  min-height: 36px;
+}
+.arcade-stage .arcade-tile[data-cell='frog'] {
+  border-color: #91fd5e;
+}
+.arcade-stage .arcade-tile[data-cell='crab'] {
+  border-color: #ff6942;
+}
+.arcade-stage .arcade-tile[data-cell='gold'] {
+  border-color: var(--sun);
+}
+.game-meter {
+  background: #081a24;
+  border-color: #53707a;
+}
+.launchpad .game-meter {
+  background: var(--paper);
+}
+.arcade-tile:has(.arcade-pulse),
+.arcade-tile[data-struck='true'] {
+  outline: 2px solid white;
+}
+.arcade-stage .tempo {
+  font: 700 16px var(--mono);
+}
+.arcade-stage .zap-readout[data-phase='go'] {
+  color: var(--lime);
+}
+.arcade-stage .zap-readout[data-phase='false-start'] {
+  color: #ff8867;
+}
+.arcade-stage .zap-readout[data-phase='round-hit'] {
+  color: var(--lime);
+  font-size: clamp(24px, 5cqw, 40px);
+}
+.zap-splits .arcade-pill:last-child {
+  background: var(--cyan);
+}
+.rocket,
+.beat-band svg {
+  filter: drop-shadow(0 2px #5e7693);
+}
+.echo .arcade-tile .arcade-bounce {
+  width: 84%;
+  height: 84%;
+  inset: 8%;
+}
+.arcade-stage .echo-sequence span {
+  background: #57799a;
+}
+.arcade-stage .echo-sequence span[data-matched='true'] {
+  border-color: white;
+}
 @container (max-width:540px) {
   .arcade-stage .arcade-pill {
     font-size: 14px;

@@ -16,6 +16,7 @@ import {
   Trash2,
   Zap,
 } from 'lucide-react';
+import { KEYBOARD_MAP } from '../shared/protocol';
 import type { SoundEngineAPI } from '../shared/audioTypes';
 import {
   clampByte,
@@ -94,10 +95,9 @@ const PIANO_INSTRUMENTS = [
 const PICTURES = {
   paint: (
     <>
-      <path d="M8 25L29 4q4-3 7 0t0 7L15 32Z" fill="#ff6251" />
-      <path d="M8 25l-4 11 11-4Z" fill="#ffe5b2" />
-      <path d="M6 31l3 3-5 2Z" fill="currentColor" />
-      <path d="M13 20l7 7M25 8l7 7" />
+      <path d="M8 24 28 4l8 8-20 20-12 4Z" fill="#ff592d" />
+      <path d="m8 24 8 8-12 4Z" fill="white" />
+      <path d="m22 10 8 8M6 31l3 3" />
     </>
   ),
   ripple: (
@@ -129,17 +129,14 @@ const PICTURES = {
   ),
   breathe: (
     <>
-      <circle cx="15" cy="24" r="12" fill="#93e5ff" />
-      <circle cx="28" cy="10" r="7" fill="#a2f2d4" />
-      <circle cx="33" cy="26" r="4" fill="#ffaeaa" />
-      <path d="M9 22q1-4 6-4M26 9l2-2" stroke="white" />
+      <circle cx="20" cy="20" r="10" fill="#44e2f0" />
+      <path d="M20 1 15 6m5-5 5 5M20 39l-5-5m5 5 5-5M1 20l5-5m-5 5 5 5M39 20l-5-5m5 5-5 5" />
     </>
   ),
   chase: (
     <>
-      <path d="M3 19L18 4M9 22l8-8M20 30l12-12M23 10l5-5" />
-      <circle cx="27" cy="25" r="11" fill="#ff794d" />
-      <path d="M22 23l4-4" stroke="white" />
+      <path d="M3 7h8l10 13-10 13H3l10-13Z" fill="#44e2f0" />
+      <path d="M19 7h8l10 13-10 13h-8l10-13Z" fill="#ff592d" />
     </>
   ),
   disco: (
@@ -174,14 +171,14 @@ const PICTURES = {
   ),
 };
 
-function ToyIcon({ id }: { id: StudioAnimationId | StampId }) {
+function PatchIcon({ id }: { id: StudioAnimationId | StampId }) {
   return (
     <svg
       aria-hidden="true"
       viewBox="0 0 40 40"
       fill="none"
       stroke="currentColor"
-      strokeWidth="2.5"
+      strokeWidth="2.25"
       strokeLinecap="round"
       strokeLinejoin="round"
     >
@@ -190,10 +187,53 @@ function ToyIcon({ id }: { id: StudioAnimationId | StampId }) {
   );
 }
 
-// A string of picnic lights reads in the same order as the four rows of keys.
-function bulbPosition(index: number, width: number, height: number) {
-  const t = (index + 0.5) / 16;
-  return { x: t * width, y: height * (0.35 + 0.29 * Math.sin(t * Math.PI)) };
+// The four banks read left to right in the same order as the physical rows.
+function meterCenter(index: number, width: number) {
+  const pitch = width / 17.5;
+  return Math.round((index + 0.5 + Math.floor(index / 4) * 0.5) * pitch);
+}
+
+function drawMeter(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  frame: LEDFrame,
+  pressed: ReadonlySet<number>,
+) {
+  const barWidth = Math.floor(width / 22);
+  const step = Math.floor((height - 20) / 8);
+  ctx.clearRect(0, 0, width, height);
+  ctx.font = 'bold 12px ui-monospace, monospace';
+  ctx.textAlign = 'center';
+  frame.forEach((rgb, i) => {
+    const x = meterCenter(i, width);
+    const active = pressed.has(i);
+    const [r, g, b] = rgb;
+    const levels = active ? 8 : Math.round(8 * Math.sqrt((r + g + b) / 765));
+    // Height conveys intensity. Preserve the hue of quiet piano notes against the dark display.
+    const gain = 255 / Math.max(1, r, g, b);
+    const color = rgbToCss([r * gain, g * gain, b * gain]);
+    for (let j = 0; j < 8; j++) {
+      ctx.fillStyle = active && j === 7 ? 'white' : j < levels ? color : '#334249';
+      ctx.fillRect(x - Math.floor(barWidth / 2), height - 17 - step * (j + 1), barWidth, step - 1);
+    }
+    ctx.fillStyle = active ? 'white' : '#bfd0d4';
+    ctx.fillText(KEYBOARD_MAP[i].toUpperCase(), x, height - 2);
+  });
+}
+
+function PatchPreview({ frame }: { frame: LEDFrame }) {
+  return (
+    <span className="ll-preview" aria-hidden="true">
+      {frame.map((c, k) => (
+        <span
+          key={k}
+          className="ll-mini-dot"
+          style={{ background: c[0] + c[1] + c[2] > 18 ? rgbToCss(c) : '#405661' }}
+        />
+      ))}
+    </span>
+  );
 }
 
 const STAMP_ORDER: readonly StampId[] = ['heart', 'star', 'rocket', 'smiley', 'crown', 'rainbow'];
@@ -220,7 +260,7 @@ function isValidSceneSlots(v: unknown): v is (SavedScene | null)[] {
 }
 
 function defaultStarterPaint(): LEDFrame {
-  return PIXEL_STAMPS.smiley.frame.map((c) => [...c] as unknown as RGB);
+  return PIXEL_STAMPS.rainbow.frame.slice();
 }
 
 export function LightLab({
@@ -272,7 +312,7 @@ export function LightLab({
   const onFrameChangeRef = useRef(onFrameChange);
   onFrameChangeRef.current = onFrameChange;
 
-  // Live Sparkle Visualizer Canvas state
+  // Live LED meter and key hit effects
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const particlesRef = useRef<CanvasParticle[]>([]);
   const ringsRef = useRef<CanvasRing[]>([]);
@@ -281,7 +321,8 @@ export function LightLab({
     const canvas = canvasRef.current;
     const width = canvas ? canvas.clientWidth || 640 : 640;
     const height = canvas ? canvas.clientHeight || 156 : 156;
-    const { x: cx, y: cy } = bulbPosition(uiIndex, width, height);
+    const cx = meterCenter(uiIndex, width);
+    const cy = height * 0.5;
     const brightRgb: RGB = rgb[0] + rgb[1] + rgb[2] < 30 ? ([124, 245, 255] as const) : rgb;
 
     ringsRef.current.push({
@@ -339,7 +380,10 @@ export function LightLab({
         const isErasing = paintRgb[0] + paintRgb[1] + paintRgb[2] === 0;
         sound.play(isErasing ? 'pop' : 'tap', ev.uiIndex);
         spawnVisualizerBurst(ev.uiIndex, paintRgb, false);
-        onMascotChange(isErasing ? 'happy' : 'excited', isErasing ? '🧽' : '🎨');
+        onMascotChange(
+          isErasing ? 'happy' : 'excited',
+          isErasing ? 'Erased' : `Key ${ev.uiIndex + 1} · RGB ${paintRgb.join(' / ')}`,
+        );
         return;
       }
 
@@ -348,7 +392,7 @@ export function LightLab({
         pianoGlowsRef.current.set(ev.uiIndex, { startTimeMs: now, color: noteRgb });
         sound.playNote(ev.uiIndex, pianoStyleRef.current);
         spawnVisualizerBurst(ev.uiIndex, noteRgb, true);
-        onMascotChange('dancing', '🎵');
+        onMascotChange('dancing', `Key ${ev.uiIndex + 1} · ${pianoStyleRef.current}`);
         return;
       }
 
@@ -369,7 +413,7 @@ export function LightLab({
         }
         sound.play('boing', ev.uiIndex);
         spawnVisualizerBurst(ev.uiIndex, rippleRgb, false);
-        onMascotChange('excited', '💧');
+        onMascotChange('excited', `Ripple · Key ${ev.uiIndex + 1}`);
         return;
       }
 
@@ -383,11 +427,11 @@ export function LightLab({
       });
       sound.play(curMode === 'disco' ? 'drum-tom' : 'sparkle', ev.uiIndex);
       spawnVisualizerBurst(ev.uiIndex, keyRgb, curMode === 'disco');
-      onMascotChange(curMode === 'disco' ? 'dancing' : 'excited', '✨');
+      onMascotChange(curMode === 'disco' ? 'dancing' : 'excited', `Key ${ev.uiIndex + 1}`);
     });
   }, [subscribeKeys, sound, onMascotChange, spawnVisualizerBurst]);
 
-  // Continuous 30fps LED animation driver + 60fps Sparkle Visualizer Canvas
+  // Continuous 30fps LED animation driver + 60fps meter
   useEffect(() => {
     let rafId = 0;
     let lastLedEmitMs = 0;
@@ -417,7 +461,7 @@ export function LightLab({
         onFrameChangeRef.current(nextFrame);
       }
 
-      // Draw Live Sparkle Visualizer Canvas
+      // Draw the latest emitted colors and current key hits.
       const canvas = canvasRef.current;
       if (canvas) {
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -432,35 +476,7 @@ export function LightLab({
           ctx.save();
           ctx.scale(dpr, dpr);
 
-          ctx.fillStyle = '#a3e4f9';
-          ctx.fillRect(0, 0, w, h);
-          const radius = Math.min(w / 44, h / 5);
-          ctx.strokeStyle = '#182e36';
-          ctx.lineWidth = 2.5;
-          ctx.beginPath();
-          ctx.moveTo(0, 0);
-          for (let i = 0; i < 16; i++) {
-            const { x, y } = bulbPosition(i, w, h);
-            ctx.lineTo(x, y - radius);
-          }
-          ctx.lineTo(w, 0);
-          ctx.stroke();
-          ledsRef.current.forEach((rgb, i) => {
-            const { x, y } = bulbPosition(i, w, h);
-            const lit = rgb[0] + rgb[1] + rgb[2] > 18;
-            const r = pressedKeysRef.current.has(i) ? radius * 1.32 : radius;
-            ctx.fillStyle = '#182e36';
-            ctx.fillRect(x - r * 0.44, y - r * 1.34, r * 0.88, r * 0.65);
-            ctx.fillStyle = lit ? rgbToCss(rgb) : '#deeff1';
-            ctx.beginPath();
-            ctx.arc(x, y, r, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.stroke();
-            ctx.fillStyle = 'white';
-            ctx.beginPath();
-            ctx.arc(x - r * 0.32, y - r * 0.32, r * 0.21, 0, Math.PI * 2);
-            ctx.fill();
-          });
+          drawMeter(ctx, w, h, ledsRef.current, pressedKeysRef.current);
 
           // Expanding shockwave rings
           const nextRings: CanvasRing[] = [];
@@ -519,7 +535,7 @@ export function LightLab({
     setMode(nextMode);
     sound.play('pop');
     const meta = STUDIO_ANIMATIONS.find((m) => m.id === nextMode);
-    onMascotChange(nextMode === 'disco' || nextMode === 'piano' ? 'dancing' : 'happy', meta?.icon);
+    onMascotChange(nextMode === 'disco' || nextMode === 'piano' ? 'dancing' : 'happy', meta?.label);
     if (nextMode === 'ripple') {
       // Launch a welcoming center ripple right away so the effect is instantly visible!
       ripplesRef.current.push({
@@ -542,7 +558,7 @@ export function LightLab({
     sound.play('sparkle');
     spawnVisualizerBurst(5, fill, false);
     spawnVisualizerBurst(10, fill, false);
-    onMascotChange('cheering', '🌈');
+    onMascotChange('cheering', 'All keys filled');
   };
 
   const handleClearAll = () => {
@@ -550,7 +566,7 @@ export function LightLab({
     setPaintedFrame(makeBlankFrame());
     ripplesRef.current = [];
     sound.play('pop');
-    onMascotChange('happy', '✨');
+    onMascotChange('happy', 'Cleared');
   };
 
   const handleApplyStamp = (stampId: StampId) => {
@@ -560,7 +576,7 @@ export function LightLab({
     sound.play('cheer');
     spawnVisualizerBurst(5, [255, 214, 52], false);
     spawnVisualizerBurst(10, [255, 92, 168], false);
-    onMascotChange('cheering', stamp.icon);
+    onMascotChange('cheering', stamp.label);
   };
 
   const handleSaveSlot = (slotIdx: number) => {
@@ -578,7 +594,7 @@ export function LightLab({
     window.clearTimeout(flashTimer.current);
     flashTimer.current = window.setTimeout(() => setSavedFlashSlot(null), 1600);
     sound.play('bell');
-    onMascotChange('cheering', '💾');
+    onMascotChange('cheering', `Favorite ${slotIdx + 1} saved`);
   };
 
   const handleLoadSlot = (slotIdx: number) => {
@@ -587,14 +603,19 @@ export function LightLab({
     setPaintedFrame(scene.frame.map((c) => [...c] as unknown as RGB));
     setMode(scene.mode);
     sound.play('sparkle');
-    onMascotChange('excited', '⭐');
+    onMascotChange('excited', `Favorite ${slotIdx + 1} loaded`);
   };
 
   return (
     <div className="ll-root">
-      <div className="ll-visualizer-card" aria-label="Live Light Visualizer">
-        <canvas ref={canvasRef} className="ll-visualizer-canvas" />
-      </div>
+      <header className="ll-screen">
+        <PatchPreview frame={leds} />
+        <div className="ll-title">
+          <h2>Light Lab</h2>
+          <span>{STUDIO_ANIMATIONS.find((anim) => anim.id === mode)?.label}</span>
+        </div>
+        <canvas ref={canvasRef} className="ll-visualizer-canvas" aria-label="Live LED colors by key" />
+      </header>
       <div className="ll-mode-grid" role="radiogroup" aria-label="Light Modes">
         {STUDIO_ANIMATIONS.map((anim) => (
           <button
@@ -605,7 +626,7 @@ export function LightLab({
             className="ll-mode-btn"
             onClick={() => handleSelectMode(anim.id)}
           >
-            <ToyIcon id={anim.id} />
+            <PatchIcon id={anim.id} />
             <span>{anim.label}</span>
           </button>
         ))}
@@ -649,24 +670,11 @@ export function LightLab({
               }}
             >
               {swatch.isEraser ? (
-                <Eraser size={32} fill="#ffafa4" />
+                <Eraser size={25} />
               ) : (
-                <svg
-                  viewBox="0 0 44 72"
-                  aria-hidden="true"
-                  stroke="currentColor"
-                  strokeWidth="3"
-                  strokeLinejoin="round"
-                  fill={rgbToCss(swatch.rgb)}
-                >
-                  <path d="M5 69V24L18 4Q22 1 26 4L39 24V69Z" />
-                  <path d="M5 24h34M5 58h34" />
-                  <path d="M12 31v19" stroke="white" opacity=".65" strokeLinecap="round" />
-                  <path d="M12 13h20L39 24H5Z" fill="white" opacity=".48" stroke="none" />
-                  {selected && (
-                    <path d="M13 41l7 7 11-14" fill="none" strokeWidth="5" strokeLinecap="round" />
-                  )}
-                </svg>
+                <span className="ll-cap" style={{ background: rgbToCss(swatch.rgb) }}>
+                  {selected && <Check strokeWidth={3.5} size={24} />}
+                </span>
               )}
             </button>
           );
@@ -682,7 +690,7 @@ export function LightLab({
             sound.play('pop');
           }}
         >
-          <Palette size={32} fill={rgbToCss(activeColor)} />
+          <Palette size={25} fill={rgbToCss(activeColor)} />
         </button>
       </div>
       {showMixer && (
@@ -769,7 +777,7 @@ export function LightLab({
                 title={PIXEL_STAMPS[id].label}
                 onClick={() => handleApplyStamp(id)}
               >
-                <ToyIcon id={id} />
+                <PatchIcon id={id} />
               </button>
             ))}
           </div>
@@ -777,7 +785,7 @@ export function LightLab({
 
         <section className="ll-favorites">
           <h3>
-            <Star size={20} fill="#ffcf34" /> My Favorites
+            <Star size={20} fill="#ffcf34" /> Favorites
             <span role="status">{savedFlashSlot !== null && 'Saved!'}</span>
           </h3>
           <div className="ll-slots-row">
@@ -794,17 +802,7 @@ export function LightLab({
                     aria-label={saved ? loadLabel : saveLabel}
                     title={saved ? loadLabel : saveLabel}
                   >
-                    {saved ? (
-                      saved.frame.map((c, k) => (
-                        <span
-                          key={k}
-                          className="ll-mini-dot"
-                          style={{ background: c[0] + c[1] + c[2] > 18 ? rgbToCss(c) : '#405661' }}
-                        />
-                      ))
-                    ) : (
-                      <Plus size={32} strokeWidth={3} />
-                    )}
+                    {saved ? <PatchPreview frame={saved.frame} /> : <Plus size={32} strokeWidth={3} />}
                   </button>
                   {saved && (
                     <div className="ll-slot-actions">

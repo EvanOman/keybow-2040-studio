@@ -33,11 +33,7 @@ export function BoopTheFrogsGame({ runtime }: MiniGameProps) {
   const [splashCell, setSplashCell] = useState<number | null>(null);
   const [wobbleTick, setWobbleTick] = useState(0);
   const [record, setRecord] = useState<FrogsRecord>(() =>
-    safeLoadStorage<FrogsRecord>(
-      STORAGE_KEYS.frogs,
-      { bestScore: 0, bestStreak: 0 },
-      isFrogsRecord,
-    ),
+    safeLoadStorage<FrogsRecord>(STORAGE_KEYS.frogs, { bestScore: 0, bestStreak: 0 }, isFrogsRecord),
   );
 
   const phaseRef = useRef<'idle' | 'playing' | 'done'>('idle');
@@ -140,7 +136,7 @@ export function BoopTheFrogsGame({ runtime }: MiniGameProps) {
 
     runtime.sound.play('win');
     runtime.triggerConfetti();
-    runtime.setMascot('cheering', `Score ${scoreRef.current}! Ribbit! 🐸`);
+    runtime.setMascot('cheering', `Final score ${scoreRef.current}`);
 
     // Victory green/gold checkerboard on Keybow
     const winFrame = makeBlankFrame();
@@ -180,7 +176,7 @@ export function BoopTheFrogsGame({ runtime }: MiniGameProps) {
     syncLeds(emptyGrid);
 
     runtime.sound.play('frog');
-    runtime.setMascot('excited', 'Boop frogs! Dodge crabs!');
+    runtime.setMascot('excited', 'Hit frogs. Dodge crabs.');
 
     // Immediately pop a starter frog so Frame 1 feels alive!
     const first = pickFrogSpawn(emptyGrid, 0);
@@ -244,21 +240,21 @@ export function BoopTheFrogsGame({ runtime }: MiniGameProps) {
         addPopup(uiIndex, `+${result.scoreDelta}`, '#49e67c');
         runtime.setMascot(
           result.nextCombo >= 4 ? 'cheering' : 'happy',
-          result.nextCombo >= 3 ? `Combo x${result.nextCombo}! 🔥` : 'Ribbit! 🐸',
+          result.nextCombo >= 3 ? `Combo ×${result.nextCombo}` : `+${result.scoreDelta} points!`,
         );
         window.setTimeout(() => setSplashCell((c) => (c === uiIndex ? null : c)), 320);
       } else if (kind === 'gold') {
         setSplashCell(uiIndex);
         runtime.sound.play('sparkle');
-        addPopup(uiIndex, `+${result.scoreDelta} 👑`, '#ffd24c');
-        runtime.setMascot('cheering', 'CROWN FROG! +30! 👑');
+        addPopup(uiIndex, `+${result.scoreDelta}`, '#ffd24c');
+        runtime.setMascot('cheering', 'Gold frog +30!');
         window.setTimeout(() => setSplashCell((c) => (c === uiIndex ? null : c)), 360);
       } else if (kind === 'crab') {
         pinchedUntilRef.current = performance.now() + 650;
         setWobbleTick((t) => t + 1);
         runtime.sound.play('bonk');
         addPopup(uiIndex, result.scoreDelta ? String(result.scoreDelta) : 'BONK!', '#ff7765');
-        runtime.setMascot('oops', 'Pinchy crab! Watch out for RED! 🦀');
+        runtime.setMascot('oops', 'Crab! Avoid red.');
         const redFlash = makeBlankFrame().map(() => [235, 32, 52] as const);
         runtime.setFrame(redFlash);
         window.setTimeout(() => {
@@ -289,7 +285,7 @@ export function BoopTheFrogsGame({ runtime }: MiniGameProps) {
     frame[6] = [255, 45, 65];
     frame[9] = [255, 210, 45];
     runtime.setFrame(frame);
-    runtime.setMascot('happy', 'Boop the green frogs! 🐸');
+    runtime.setMascot('happy', 'Tap the green frogs.');
   }, [phase, runtime]);
 
   useEffect(() => {
@@ -323,11 +319,11 @@ export function BoopTheFrogsGame({ runtime }: MiniGameProps) {
           </span>
         </div>
         <div className="game-row">
-          <span className="arcade-pill">
+          <span className="arcade-pill score-live" aria-live="polite">
             <Star fill="#ffcf34" /> {score}
           </span>
           {combo >= 2 && (
-            <span className="arcade-pill arcade-bounce">
+            <span className="arcade-pill combo arcade-bounce">
               <Flame fill="#ff7048" />x{combo}
             </span>
           )}
@@ -358,14 +354,14 @@ export function BoopTheFrogsGame({ runtime }: MiniGameProps) {
                   <svg viewBox="0 0 100 100" aria-hidden="true">
                     <path
                       d="M52 48L84 30C64 1 10 15 10 52C10 97 94 97 89 54Z"
-                      fill="#72d8a8"
-                      stroke="#308879"
+                      fill="#377b70"
+                      stroke="#509981"
                       strokeWidth="3"
                     />
                     <path
                       d="M38 33L49 48 32 54M49 48L58 65"
                       fill="none"
-                      stroke="#47b48e"
+                      stroke="#1c5950"
                       strokeWidth="4"
                       strokeLinecap="round"
                     />

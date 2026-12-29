@@ -8,7 +8,7 @@ import {
   PlugZap,
   Radio,
   RotateCw,
-  Sparkles,
+  Keyboard,
   Unplug,
   Usb,
   X,
@@ -50,9 +50,9 @@ function OrientationGlyph({
   edge: 'top' | 'right' | 'bottom' | 'left';
   active: boolean;
 }) {
-  const cableColor = '#ce421c';
-  const bodyStroke = '#182e36';
-  const keyFill = active ? '#78e4b5' : '#fffdf1';
+  const cableColor = '#ee4923';
+  const bodyStroke = '#192328';
+  const keyFill = active ? '#c0f444' : '#f7f7f1';
 
   return (
     <svg width="42" height="42" viewBox="0 0 42 42" aria-hidden="true">
@@ -67,7 +67,7 @@ function OrientationGlyph({
         width="28"
         height="28"
         rx="5"
-        fill="#182e36"
+        fill="#192328"
         stroke={bodyStroke}
         strokeWidth="1.6"
       />
@@ -161,7 +161,7 @@ export function ConnectionDrawer({
           {snapshot.lastError && <small>{snapshot.lastError}</small>}
         </div>
         <section>
-          <h3>Choose a connection</h3>
+          <h3>Connection</h3>
           <button
             onClick={onConnectWebSerial}
             disabled={!webSerialOk}
@@ -169,10 +169,10 @@ export function ConnectionDrawer({
           >
             <Cable />
             <span>
-              Connect via USB-C Direct
+              USB-C Direct
               <small>
                 {webSerialOk
-                  ? 'Use Web Serial in this browser.'
+                  ? 'Connect a Keybow with Web Serial.'
                   : 'Web Serial unavailable. Try the bridge below.'}
               </small>
             </span>
@@ -184,7 +184,7 @@ export function ConnectionDrawer({
             </span>
           </button>
           <button onClick={onUseSimulator} aria-pressed={snapshot.transport === 'simulator'}>
-            <Sparkles />
+            <Keyboard />
             <span>
               Virtual Pad Simulator<small>Tap the screen or use 1234 / QWER / ASDF / ZXCV.</small>
             </span>

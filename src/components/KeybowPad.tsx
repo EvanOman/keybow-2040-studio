@@ -24,7 +24,11 @@ interface RippleBurst {
 }
 
 function getLuminance(rgb: RGB): number {
-  return 0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2];
+  const linear = (channel: number) => {
+    const c = channel / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * linear(rgb[0]) + 0.7152 * linear(rgb[1]) + 0.0722 * linear(rgb[2]);
 }
 
 function getUsbIndicatorStyle(rotation: RotationDegrees): React.CSSProperties {
@@ -181,7 +185,7 @@ export function KeybowPad({
         />
       </div>
 
-      {/* Four corner brass standoffs */}
+      {/* Four corner standoffs */}
       <span className="kb-screw" style={{ top: 8, left: 8 }} aria-hidden="true" />
       <span className="kb-screw" style={{ top: 8, right: 8 }} aria-hidden="true" />
       <span className="kb-screw" style={{ bottom: 8, left: 8 }} aria-hidden="true" />
@@ -207,7 +211,7 @@ export function KeybowPad({
                 : peak < 100
                   ? `color-mix(in srgb, rgb(${r},${g},${b}) 74%, #718e99)`
                   : `rgb(${r},${g},${b})`;
-            const hintColor = lum > 124 ? '#122428' : '#fff';
+            const hintColor = lum > 0.18 ? '#040708' : '#fff';
             const keyRipples = ripples.filter((rp) => rp.uiIndex === uiIndex);
 
             return (
@@ -215,11 +219,13 @@ export function KeybowPad({
                 key={uiIndex}
                 type="button"
                 className="kb-key-btn"
-                style={{ background: capBg }}
+                style={{ '--led': capBg } as React.CSSProperties}
+                data-lit={peak >= 100}
                 data-key-index={uiIndex}
                 data-pressed={isPressed ? 'true' : 'false'}
                 data-interactive={interactive ? 'true' : 'false'}
                 aria-label={`Key ${uiIndex + 1}${emoji ? ` ${emoji}` : ''}`}
+                aria-keyshortcuts={KEYBOARD_MAP[uiIndex]}
                 aria-pressed={isPressed}
                 tabIndex={interactive ? 0 : -1}
                 onPointerDown={(ev) => {
@@ -246,6 +252,11 @@ export function KeybowPad({
                   className={`kb-keycap${isHighlighted ? ' kb-key-highlight' : ''}`}
                   style={{ color: hintColor }}
                 >
+                  {size !== 'sm' && (
+                    <span className="kb-index" aria-hidden="true">
+                      {String(uiIndex + 1).padStart(2, '0')}
+                    </span>
+                  )}
                   {showKeyHints && (
                     <span className="kb-hint">{(KEYBOARD_MAP[uiIndex] ?? '').toUpperCase()}</span>
                   )}

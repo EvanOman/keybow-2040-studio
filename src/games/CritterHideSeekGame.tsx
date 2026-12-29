@@ -52,11 +52,7 @@ export function CritterHideSeekGame({ runtime }: MiniGameProps) {
       if (isFound) {
         for (let i = 0; i < 16; i++) {
           const isSecret = i === secretRef.current;
-          frame[i] = isSecret
-            ? [255, 255, 255]
-            : (i + tick) % 2 === 0
-              ? [255, 215, 50]
-              : [56, 226, 196];
+          frame[i] = isSecret ? [255, 255, 255] : (i + tick) % 2 === 0 ? [255, 215, 50] : [56, 226, 196];
         }
       } else {
         for (let i = 0; i < 16; i++) {
@@ -85,7 +81,7 @@ export function CritterHideSeekGame({ runtime }: MiniGameProps) {
     syncLeds({}, false, 0);
 
     runtime.sound.play('pop', 5);
-    runtime.setMascot('thinking', 'Where is the glowing puppy hiding? 🐾');
+    runtime.setMascot('thinking', 'Track the pup.');
   }, [runtime, syncLeds]);
 
   const handleGuess = useCallback(
@@ -114,10 +110,7 @@ export function CritterHideSeekGame({ runtime }: MiniGameProps) {
         runtime.sound.play('win');
         runtime.sound.play('giggle');
         runtime.triggerConfetti();
-        runtime.setMascot(
-          'cheering',
-          `FOUND IN ${nextGuesses} TR${nextGuesses === 1 ? 'Y' : 'IES'}! 🐾🎉`,
-        );
+        runtime.setMascot('cheering', `FOUND IN ${nextGuesses} TR${nextGuesses === 1 ? 'Y' : 'IES'}!`);
         syncLeds(nextMap, true, 0);
 
         setRecord((prev) => {
@@ -133,11 +126,14 @@ export function CritterHideSeekGame({ runtime }: MiniGameProps) {
         runtime.sound.play(heatInfo.cue);
         syncLeds(nextMap, false, 0);
         if (heatInfo.heat === 'hot') {
-          runtime.setMascot('excited', 'SUPER HOT!! Right next door! 🔥');
+          runtime.setMascot('excited', 'Hot! Try next door.');
         } else if (heatInfo.heat === 'warm') {
-          runtime.setMascot('happy', 'Getting warm! Keep sniffing! ☀️');
+          runtime.setMascot('happy', 'Warm! Two steps away.');
         } else {
-          runtime.setMascot('thinking', `${heatInfo.label} Try somewhere else! ${heatInfo.emoji}`);
+          runtime.setMascot(
+            'thinking',
+            heatInfo.heat === 'cool' ? 'Cool. Three steps away.' : 'Icy cold! Try farther away.',
+          );
         }
       }
     },
@@ -165,7 +161,7 @@ export function CritterHideSeekGame({ runtime }: MiniGameProps) {
 
   useEffect(() => {
     syncLeds({}, false, 0);
-    runtime.setMascot('thinking', 'Press any button to sniff for the puppy! 🐾');
+    runtime.setMascot('thinking', 'Tap a tile to scan.');
     return () => {
       runtime.clearKeys();
     };
@@ -198,10 +194,10 @@ export function CritterHideSeekGame({ runtime }: MiniGameProps) {
         <div className="game-instrument">
           <div className="puppy-radar" aria-label="Peeking Puppy Critter">
             <svg viewBox="0 0 180 180" fill="none" aria-hidden="true">
-              <circle cx="90" cy="90" r="86" fill="#a7e9e6" stroke="currentColor" strokeWidth="4" />
+              <circle cx="90" cy="90" r="86" fill="#0e2928" stroke="currentColor" strokeWidth="4" />
               <circle cx="90" cy="90" r="62" stroke="#54bda7" strokeWidth="3" />
               <circle cx="90" cy="90" r="36" stroke="#54bda7" strokeWidth="3" />
-              <path className="radar-sweep" d="M90 90L90 6A84 84 0 0 1 148 29Z" fill="#fffdf1" />
+              <path className="radar-sweep" d="M90 90L90 6A84 84 0 0 1 148 29Z" fill="#87ffd7" />
             </svg>
             <span style={{ transform: `translateY(${13 - heatPct * 0.23}%)` }}>
               <GamePicture id="critter-hide-seek" />
@@ -211,7 +207,7 @@ export function CritterHideSeekGame({ runtime }: MiniGameProps) {
                 d="M10 122Q21 102 40 111Q52 82 81 107Q106 81 125 106Q153 94 170 122A86 86 0 0 1 10 122Z"
                 stroke="currentColor"
                 strokeWidth="4"
-                fill="#48c577"
+                fill="#39be74"
               />
               <path
                 d="M44 127Q53 135 61 127M112 136Q120 145 127 136M78 148Q85 155 92 148"
@@ -234,9 +230,7 @@ export function CritterHideSeekGame({ runtime }: MiniGameProps) {
               Hide Again!
             </button>
           ) : (
-            <span className="arcade-pill">
-              {lastHeat ? `${lastHeat.emoji} ${lastHeat.label}` : '🐾 Press a button!'}
-            </span>
+            <span className="arcade-pill">{lastHeat ? lastHeat.label : 'Tap to scan'}</span>
           )}
         </div>
         <div className="arcade-grid-4x4" aria-label="Critter Hide and Seek 4x4 Bushes">
@@ -258,10 +252,7 @@ export function CritterHideSeekGame({ runtime }: MiniGameProps) {
                     <span key={celebrateTick} className="arcade-ring-burst" />
                   </>
                 ) : (
-                  <Symbol
-                    className={info ? 'arcade-bounce' : ''}
-                    fill={info ? '#fffdf1' : '#57bd6a'}
-                  />
+                  <Symbol className={info ? 'arcade-bounce' : ''} fill={info ? '#fffdf1' : '#57bd6a'} />
                 )}
               </button>
             );

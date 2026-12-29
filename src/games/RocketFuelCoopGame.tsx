@@ -25,7 +25,7 @@ export function RocketFuelCoopGame({ runtime }: MiniGameProps) {
   const [heldTandem, setHeldTandem] = useState<number[]>([]);
   const [boosting, setBoosting] = useState(false);
   const [pulseTick, setPulseTick] = useState(0);
-  const [bannerText, setBannerText] = useState('🚀 Ready to Fuel Up!');
+  const [bannerText, setBannerText] = useState('Ready for liftoff');
   const [record, setRecord] = useState<RocketRecord>(() =>
     safeLoadStorage<RocketRecord>(STORAGE_KEYS.rocket, { launches: 0 }, isRocketRecord),
   );
@@ -79,12 +79,12 @@ export function RocketFuelCoopGame({ runtime }: MiniGameProps) {
     setPhase('launched');
     setFuelKeys([]);
     setTandemPair(null);
-    setBannerText('🚀 BLASTOFF!! WE DID IT!');
+    setBannerText('Ignition!');
 
     runtime.sound.play('rocket');
     window.setTimeout(() => runtime.sound.play('win'), 420);
     runtime.triggerConfetti();
-    runtime.setMascot('cheering', 'BLASTOFF INTO SPACE!! 🚀✨');
+    runtime.setMascot('cheering', 'Liftoff!');
 
     setRecord((prev) => {
       const updated: RocketRecord = { launches: prev.launches + 1 };
@@ -103,12 +103,12 @@ export function RocketFuelCoopGame({ runtime }: MiniGameProps) {
 
       if (isTandem) {
         runtime.sound.play('sparkle');
-        setBannerText('💜 SUPER TANDEM! +20%!');
-        runtime.setMascot('cheering', 'TEAMWORK SUPER-CHARGE! +20%! 💜');
+        setBannerText('Team boost +20%');
+        runtime.setMascot('cheering', 'Team boost +20%!');
       } else {
         runtime.sound.play('pop', Math.floor(nextFuel / 10));
         setBannerText(`+${amount}%!`);
-        runtime.setMascot('happy', `Rocket fuel ${nextFuel}%! 🚀`);
+        runtime.setMascot('happy', `Fuel ${nextFuel}%`);
       }
 
       if (nextFuel >= ROCKET_GOAL_FUEL) {
@@ -135,7 +135,7 @@ export function RocketFuelCoopGame({ runtime }: MiniGameProps) {
     spawnNextTargets(0);
 
     runtime.sound.play('countdown', 3);
-    runtime.setMascot('excited', 'Fuel the rocket together! 🚀');
+    runtime.setMascot('excited', 'Tap gems. Hold both hearts.');
 
     clockRef.current = window.setInterval(() => {
       const elapsed = Math.floor((performance.now() - startMsRef.current) / 1000);
@@ -145,9 +145,9 @@ export function RocketFuelCoopGame({ runtime }: MiniGameProps) {
         clearTimers();
         phaseRef.current = 'timeout';
         setPhase('timeout');
-        setBannerText('⛽ Almost there! Try again!');
+        setBannerText('Out of time!');
         runtime.sound.play('boing');
-        runtime.setMascot('happy', 'So close! Let’s launch again! 🚀');
+        runtime.setMascot('happy', 'Ready to retry?');
       }
     }, 220);
   }, [clearTimers, runtime, spawnNextTargets]);
@@ -186,7 +186,7 @@ export function RocketFuelCoopGame({ runtime }: MiniGameProps) {
             setHeldTandem([uiIndex]);
             runtime.sound.play('bell', 4);
             setBannerText('Hold! Tap the other heart!');
-            runtime.setMascot('excited', 'Hold it! Partner press the other purple key! 🤝');
+            runtime.setMascot('excited', 'Hold both purple keys.');
           }
           return;
         }
@@ -241,7 +241,7 @@ export function RocketFuelCoopGame({ runtime }: MiniGameProps) {
   }, [fuelKeys, phase, pulseTick, runtime, tandemPair]);
 
   useEffect(() => {
-    runtime.setMascot('happy', 'Team up to fuel the rocket! 🚀');
+    runtime.setMascot('happy', 'Team up to launch.');
     return () => {
       clearTimers();
       runtime.clearKeys();
@@ -259,10 +259,7 @@ export function RocketFuelCoopGame({ runtime }: MiniGameProps) {
           </span>
         </div>
         <div className="game-row">
-          <span
-            className="arcade-pill"
-            style={{ background: timeLeft <= 10 ? '#ff8166' : undefined }}
-          >
+          <span className="arcade-pill" style={{ background: timeLeft <= 10 ? '#ff8166' : undefined }}>
             <Timer />
             {timeLeft}s
           </span>
@@ -296,13 +293,9 @@ export function RocketFuelCoopGame({ runtime }: MiniGameProps) {
         <div className="arcade-grid-4x4" aria-label="Rocket Fuel 4x4 Grid">
           {Array.from({ length: 16 }, (_, idx) => {
             const crystal =
-              phase === 'playing'
-                ? fuelKeys.includes(idx)
-                : phase === 'idle' && [5, 10].includes(idx);
+              phase === 'playing' ? fuelKeys.includes(idx) : phase === 'idle' && [5, 10].includes(idx);
             const tandem =
-              phase === 'playing'
-                ? tandemPair?.includes(idx)
-                : phase === 'idle' && [6, 9].includes(idx);
+              phase === 'playing' ? tandemPair?.includes(idx) : phase === 'idle' && [6, 9].includes(idx);
             const held = heldTandem.includes(idx);
             return (
               <button
@@ -322,18 +315,11 @@ export function RocketFuelCoopGame({ runtime }: MiniGameProps) {
                   }
                 }}
                 style={{
-                  background: crystal
-                    ? '#58e4b0'
-                    : tandem
-                      ? held
-                        ? '#fffdf1'
-                        : '#d28cff'
-                      : undefined,
+                  background: crystal ? '#58e4b0' : tandem ? (held ? '#fffdf1' : '#d28cff') : undefined,
                 }}
               >
                 {crystal && <Gem fill="#fffdf1" className="arcade-pulse" />}
-                {tandem &&
-                  (held ? <Sparkles /> : <Heart fill="#fffdf1" className="arcade-pulse" />)}
+                {tandem && (held ? <Sparkles /> : <Heart fill="#fffdf1" className="arcade-pulse" />)}
               </button>
             );
           })}

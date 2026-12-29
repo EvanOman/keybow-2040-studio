@@ -2,68 +2,135 @@
   display: flex;
   flex-direction: column;
   gap: 14px;
+  container-type: inline-size;
 }
 .arcade-hub-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 22px 16px;
+  gap: clamp(12px, 2.4cqw, 22px);
 }
-.arcade-hub-grid .arcade-card {
+.arcade-card,
+.arcade-btn {
+  border: 2px solid var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+  font-weight: 850;
+  padding: 8px 14px;
+  border-radius: 8px;
+  min-height: 44px;
+  box-shadow: 0 3px var(--ink);
+  transition:
+    transform 100ms,
+    box-shadow 100ms;
+}
+.arcade-card {
+  position: relative;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  padding: 15px 10px;
-  background: var(--card-accent);
-  border-radius: 28px;
+  border-radius: 14px;
+  background: #2e393e;
   box-shadow:
-    inset 0 5px #fff5,
-    inset 0 -6px #182e361a,
-    var(--shadow);
+    inset 0 2px #546068,
+    0 5px var(--ink);
+  padding: 0 8px 10px;
+  text-align: left;
 }
-.game-art {
-  width: min(62%, 15svh, 140px);
-  aspect-ratio: 1;
-  transition: transform 0.18s;
-}
-.arcade-card:hover .game-art {
-  transform: rotate(-7deg) scale(1.06);
-}
-.arcade-card strong {
-  font-size: clamp(18px, 1.75vw, 24px);
-  line-height: 1.05;
-  letter-spacing: -0.035em;
-}
-.game-caption {
-  font-size: 15px;
-  line-height: 1.17;
-  max-width: 22ch;
-  font-weight: 700;
-  text-wrap: balance;
-}
-.game-start {
-  margin-top: auto;
+.cartridge-top {
   display: flex;
   align-items: center;
-  gap: 8px;
-  font-size: 14px;
-  border-radius: 22px;
+  width: 100%;
+  color: var(--paper);
+  font: 700 13px var(--mono);
+  gap: 6px;
+  padding: 9px 4px;
+}
+.cartridge-top span:first-child {
+  color: var(--card-accent);
+  font-size: 16px;
+}
+.game-ribs {
+  height: 9px;
+  flex: 1;
+  margin: 0 6px;
+  border-block: 3px solid #152024;
+  box-shadow:
+    0 1px #52636c,
+    inset 0 1px #52636c;
+}
+.game-art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: clamp(112px, min(20cqw, 20svh), 176px);
+  width: 100%;
+  overflow: hidden;
+  background: var(--card-accent);
+  border-radius: 5px 5px 0 0;
+}
+.cartridge-print {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.game-art svg:last-child {
+  position: relative;
+  height: 78%;
+  width: auto;
+  aspect-ratio: 1;
+  filter: drop-shadow(0 5px #111e2844);
+  transition: transform 0.16s;
+}
+.game-label {
+  width: 100%;
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 4px;
+  padding: 13px 10px;
+  border-radius: 0 0 5px 5px;
   background: var(--paper);
-  border: 2px solid;
-  padding: 4px 10px;
+}
+.game-label strong {
+  font-size: clamp(16px, 2.35cqw, 22px);
+  line-height: 1.12;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+.game-label svg {
+  grid-area: 1 / 2 / 3 / 3;
+}
+.game-caption {
+  font-size: 14px;
+  color: #415257;
+  font-weight: 600;
+}
+@media (hover: hover) {
+  .arcade-btn:enabled:hover,
+  .arcade-card:hover {
+    transform: translateY(-2px);
+  }
+  .arcade-card:hover .game-art svg:last-child {
+    transform: translateY(-3px) scale(1.07);
+  }
+}
+.arcade-btn:active,
+.arcade-card:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px var(--ink);
 }
 .game-name {
   display: flex;
   align-items: center;
-  gap: 9px;
-  font-size: clamp(17px, 2vw, 24px);
+  gap: 12px;
+  font-size: clamp(17px, 3.4cqw, 27px);
   margin: 0;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.04em;
 }
 .game-name svg {
-  width: 44px;
-  height: 44px;
+  width: 40px;
+  height: 40px;
 }
 .arcade-stage {
   position: relative;
@@ -71,11 +138,12 @@
   flex-direction: column;
   min-height: min(570px, calc(100svh - 172px));
   gap: 10px;
-  padding: 12px;
-  border-radius: 30px;
-  background: var(--paper);
-  border: var(--edge);
-  box-shadow: var(--shadow);
+  padding: 14px;
+  border-radius: 16px;
+  border: 2px solid var(--ink);
+  box-shadow:
+    inset 0 3px #ffffff29,
+    0 5px var(--ink);
   overflow: hidden;
 }
 .arcade-header {
@@ -93,50 +161,60 @@
   gap: 6px;
 }
 .arcade-btn-primary {
-  background: var(--mint);
+  background: var(--lime);
   font-size: 21px;
-  min-height: 50px;
-  padding: 8px 26px;
+  min-height: 48px;
+  padding: 8px 28px;
+  box-shadow: 0 4px #688525;
 }
 .arcade-pill {
-  border-radius: 16px;
-  padding: 5px 10px;
-  background: var(--paper);
-  border: 2px solid var(--ink);
-  font-weight: 900;
-  font-size: 16px;
+  border-radius: 6px;
+  border: 1px solid #192328;
+  font: 700 16px var(--mono);
 }
-@media (max-width: 1050px) {
-  .game-caption {
-    font-size: 14px;
+@container (max-width: 690px) {
+  .arcade-card {
+    padding: 0 5px 6px;
+    border-radius: 10px;
   }
-  .arcade-hub-grid {
-    gap: 16px 9px;
+  .cartridge-top {
+    font-size: 12px;
+    gap: 4px;
+    padding: 8px 2px;
   }
-  .arcade-hub-grid .arcade-card {
-    border-radius: 21px;
-    padding: 12px 6px;
+  .game-ribs {
+    margin: 0 2px;
   }
-  .arcade-card strong {
-    min-height: 2.1em;
+  .game-label {
+    padding: 10px 6px;
+  }
+  .game-label strong {
+    min-height: 2.15em;
     display: grid;
     align-items: center;
   }
+  .game-label svg {
+    width: 16px;
+    grid-area: 1/2;
+  }
+  .game-caption {
+    font-size: 13px;
+    grid-column: 1/-1;
+  }
 }
-@media (max-width: 560px) {
+@container (max-width: 465px) {
   .arcade-hub-grid {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .game-name svg,
   .game-caption {
     display: none;
   }
+  .game-art {
+    height: 94px;
+  }
   .arcade-root > .arcade-header .arcade-btn {
     padding: 5px 8px;
-    font-size: 14px;
-  }
-  .arcade-pill {
-    padding: 4px 6px;
     font-size: 14px;
   }
   .arcade-stage {
