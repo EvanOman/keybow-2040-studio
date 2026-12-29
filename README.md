@@ -1,5 +1,8 @@
 # Keybow 2040 Studio & Hardware Emulator
 
+[![CI](https://github.com/EvanOman/keybow-2040-studio/actions/workflows/ci.yml/badge.svg)](https://github.com/EvanOman/keybow-2040-studio/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
 An open-source, physical-first **interactive light studio**, **kid-friendly Scratch-style block programmer**, **6-game arcade companion**, **register-accurate CircuitPython hardware emulator**, **ARM Cortex-M0+ RP2040 CPU probe**, and **closed-loop differential & webcam optical HIL verification toolkit** for the **Pimoroni Keybow 2040 (PIM565)**.
 
 Designed so a **5–6 year old and parent** can plug in a Keybow 2040 over USB-C and play within a minute — and so **developers and coding agents** can write, visually inspect, test, and calibrate real CircuitPython firmware before and after physical hardware is connected.
@@ -154,21 +157,33 @@ keybow-2040-studio/
 
 ---
 
-## Running All Automated Tests
+## Running All Automated Tests & CI Checks
+
+GitHub Actions (`.github/workflows/ci.yml`) runs all simulated/emulated unit, integration, browser E2E, ARM CPU probe, and public-hygiene checks across **Linux and macOS** without requiring physical USB hardware or a live webcam. Physical USB-C differential runs and live webcam optical HIL calibration remain separate local workbench steps.
 
 ```bash
-# TypeScript typecheck, Vitest suite (43 tests), and production Vite build
+# TypeScript typecheck, Vitest unit tests, and production Vite build
 npm run typecheck && npm test && npm run build
 
-# ARM Cortex-M0+ RP2040 CPU emulation tests (4 tests)
-(cd emulator/rp2040-cpu && npm install && npm test)
+# ARM Cortex-M0+ RP2040 CPU emulation tests & probe
+(cd emulator/rp2040-cpu && npm ci && npm test)
+python3 -m keybowctl rp2040-probe
 
-# Python suites (50 tests: emulator, bridge PTY, diff harness, optical HIL, CLI)
+# Python unit suites (emulator, bridge PTY, diff harness, optical HIL, CLI)
 python3 -m unittest discover -s emulator/keybow_emu/tests -v
 python3 -m unittest discover -s bridge/tests -v
 python3 -m unittest discover -s diff_harness/tests -v
 python3 -m unittest discover -s optical_hil/tests -v
 python3 -m unittest discover -s keybowctl/tests -v
+
+# Full-stack Python E2E integration tests (unchanged firmware + live bridge --emu + diff + synthetic optical HIL)
+python3 -m unittest discover -s tests/integration -v
+
+# Real headless Chromium E2E test (Studio UI <-> WebSocket bridge <-> emulated CircuitPython firmware)
+npm run test:e2e
+
+# Public repository hygiene, license, secret & git-metadata check
+bash scripts/prep-public-check.sh
 ```
 
 ---

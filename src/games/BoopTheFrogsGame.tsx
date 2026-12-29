@@ -1,5 +1,6 @@
+import { GamePicture } from './GamePicture';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Flame, Play, RotateCcw, Trophy } from 'lucide-react';
+import { Check, Flame, Play, RotateCcw, Star, Trophy, X } from 'lucide-react';
 import type { MiniGameProps } from '../shared/gameTypes';
 import { makeBlankFrame, safeLoadStorage, safeSaveStorage } from '../shared/types';
 import {
@@ -19,72 +20,6 @@ interface PondPopup {
   cellIndex: number;
   text: string;
   color: string;
-}
-
-function FrogSvg({ gold = false }: { gold?: boolean }) {
-  const body = gold ? '#ffd24c' : '#49e67c';
-  const belly = gold ? '#fff4be' : '#b7ffcb';
-  const cheek = gold ? '#ff8b3d' : '#ff7ab3';
-  return (
-    <svg viewBox="0 0 64 64" width="84%" height="84%" aria-hidden="true">
-      {gold && (
-        <polygon
-          points="20,16 25,6 32,13 39,6 44,16"
-          fill="#ffe26a"
-          stroke="#ff9b21"
-          strokeWidth="2.5"
-          strokeLinejoin="round"
-        />
-      )}
-      <circle cx="22" cy="22" r="9" fill={body} />
-      <circle cx="42" cy="22" r="9" fill={body} />
-      <circle cx="22" cy="22" r="5" fill="#ffffff" />
-      <circle cx="42" cy="22" r="5" fill="#ffffff" />
-      <circle cx="23" cy="22" r="2.6" fill="#131126" />
-      <circle cx="41" cy="22" r="2.6" fill="#131126" />
-      <ellipse cx="32" cy="39" rx="22" ry="16" fill={body} />
-      <ellipse cx="32" cy="43" rx="14" ry="9" fill={belly} />
-      <circle cx="17" cy="38" r="3.6" fill={cheek} opacity="0.8" />
-      <circle cx="47" cy="38" r="3.6" fill={cheek} opacity="0.8" />
-      <path
-        d="M 22 39 Q 32 48 42 39"
-        fill="none"
-        stroke="#131126"
-        strokeWidth="3.2"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
-}
-
-function CrabSvg() {
-  return (
-    <svg viewBox="0 0 64 64" width="84%" height="84%" aria-hidden="true">
-      {/* Claws */}
-      <path d="M 14 28 C 6 18 12 10 20 18" fill="none" stroke="#ff4b5c" strokeWidth="6" strokeLinecap="round" />
-      <path d="M 50 28 C 58 18 52 10 44 18" fill="none" stroke="#ff4b5c" strokeWidth="6" strokeLinecap="round" />
-      {/* Legs */}
-      <line x1="12" y1="44" x2="6" y2="52" stroke="#ff4b5c" strokeWidth="4" strokeLinecap="round" />
-      <line x1="52" y1="44" x2="58" y2="52" stroke="#ff4b5c" strokeWidth="4" strokeLinecap="round" />
-      {/* Shell */}
-      <ellipse cx="32" cy="38" rx="20" ry="14" fill="#ff4b5c" />
-      <ellipse cx="32" cy="35" rx="15" ry="9" fill="#ff6b78" />
-      {/* Grumpy eyes */}
-      <circle cx="24" cy="34" r="4.5" fill="#ffffff" />
-      <circle cx="40" cy="34" r="4.5" fill="#ffffff" />
-      <circle cx="24" cy="34" r="2.2" fill="#131126" />
-      <circle cx="40" cy="34" r="2.2" fill="#131126" />
-      <line x1="18" y1="28" x2="29" y2="31" stroke="#131126" strokeWidth="3" strokeLinecap="round" />
-      <line x1="46" y1="28" x2="35" y2="31" stroke="#131126" strokeWidth="3" strokeLinecap="round" />
-      <path
-        d="M 25 45 Q 32 41 39 45"
-        fill="none"
-        stroke="#131126"
-        strokeWidth="2.8"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
 }
 
 export function BoopTheFrogsGame({ runtime }: MiniGameProps) {
@@ -245,9 +180,9 @@ export function BoopTheFrogsGame({ runtime }: MiniGameProps) {
     syncLeds(emptyGrid);
 
     runtime.sound.play('frog');
-    runtime.setMascot('excited', 'Boop GREEN frogs! Dodge RED crabs! 🐸');
+    runtime.setMascot('excited', 'Boop frogs! Dodge crabs!');
 
-    // Immediately pop 2 starter frogs so Frame 1 feels alive!
+    // Immediately pop a starter frog so Frame 1 feels alive!
     const first = pickFrogSpawn(emptyGrid, 0);
     if (first) {
       emptyGrid[first.index] = 'frog';
@@ -267,7 +202,7 @@ export function BoopTheFrogsGame({ runtime }: MiniGameProps) {
     }, 200);
   }, [clearAllTimers, finishRound, runtime, scheduleSpawnLoop, syncLeds]);
 
-    const handleBoop = useCallback(
+  const handleBoop = useCallback(
     (uiIndex: number) => {
       runtime.sound.unlock();
       if (phaseRef.current !== 'playing') {
@@ -322,7 +257,7 @@ export function BoopTheFrogsGame({ runtime }: MiniGameProps) {
         pinchedUntilRef.current = performance.now() + 650;
         setWobbleTick((t) => t + 1);
         runtime.sound.play('bonk');
-        addPopup(uiIndex, 'BONK! -15 🦀', '#ff5566');
+        addPopup(uiIndex, result.scoreDelta ? String(result.scoreDelta) : 'BONK!', '#ff7765');
         runtime.setMascot('oops', 'Pinchy crab! Watch out for RED! 🦀');
         const redFlash = makeBlankFrame().map(() => [235, 32, 52] as const);
         runtime.setFrame(redFlash);
@@ -365,176 +300,111 @@ export function BoopTheFrogsGame({ runtime }: MiniGameProps) {
   }, [clearAllTimers, runtime]);
 
   const timePct = (timeLeft / ROUND_DURATION_SEC) * 100;
-
+  // Show the same four characters as the idle preview on the instrument.
+  const preview: Record<number, FrogCellKind> = { 5: 'frog', 6: 'crab', 9: 'gold', 10: 'frog' };
   return (
     <div
-      key={`frogs-${wobbleTick}`}
-      className={`arcade-stage ${wobbleTick > 0 && phase === 'playing' ? 'arcade-stage-wobble' : ''}`}
-      style={{
-        background:
-          'radial-gradient(circle at 50% 25%, rgba(28, 128, 122, 0.34), rgba(16, 26, 52, 0.96) 72%)',
-      }}
+      key={wobbleTick}
+      className={`arcade-stage pond ${wobbleTick > 0 && phase === 'playing' ? 'arcade-stage-wobble' : ''}`}
     >
-      {/* Top HUD: Icon Legend + Score + Combo + Trophy */}
       <div className="arcade-header">
-        {/* Zero-Reading Visual Rule Legend */}
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          <div className="arcade-pill" style={{ borderColor: '#49e67c88', color: '#49e67c' }}>
-            <span>🐸 ✅</span>
-          </div>
-          <div className="arcade-pill" style={{ borderColor: '#ffd24c88', color: '#ffd24c' }}>
-            <span>👑 ⭐</span>
-          </div>
-          <div className="arcade-pill" style={{ borderColor: '#ff556688', color: '#ff5566' }}>
-            <span>🦀 ❌</span>
-          </div>
+        <div className="game-row frog-legend">
+          <span className="arcade-pill" aria-label="Tap frogs">
+            <GamePicture id="frog" />
+            <Check strokeWidth={4} />
+          </span>
+          <span className="arcade-pill" aria-label="Bonus frog">
+            <GamePicture id="gold" />
+            <Star fill="#ffcf34" />
+          </span>
+          <span className="arcade-pill" aria-label="Avoid crabs">
+            <GamePicture id="crab" />
+            <X strokeWidth={4} />
+          </span>
         </div>
-
-        <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
-          <div className="arcade-pill" style={{ fontSize: 19, color: '#ffffff' }}>
-            <span>⭐ {score}</span>
-          </div>
+        <div className="game-row">
+          <span className="arcade-pill">
+            <Star fill="#ffcf34" /> {score}
+          </span>
           {combo >= 2 && (
-            <div
-              className="arcade-pill arcade-bounce"
-              style={{ color: '#ff9b42', borderColor: '#ff9b4288' }}
-            >
-              <Flame size={17} fill="currentColor" />
-              <span>x{combo}</span>
-            </div>
+            <span className="arcade-pill arcade-bounce">
+              <Flame fill="#ff7048" />x{combo}
+            </span>
           )}
-          <div className="arcade-pill" style={{ color: '#ffd24c' }}>
-            <Trophy size={16} />
-            <span>{record.bestScore}</span>
-          </div>
+          <span className="arcade-pill">
+            <Trophy fill="#ffcf34" />
+            {record.bestScore}
+          </span>
         </div>
       </div>
-
-      {/* Visual Pond Timer Bar */}
-      <div
-        style={{
-          height: 12,
-          borderRadius: 999,
-          background: 'rgba(255,255,255,0.1)',
-          overflow: 'hidden',
-        }}
-        aria-label={`Time left: ${timeLeft} seconds`}
-      >
-        <div
-          style={{
-            width: `${timePct}%`,
-            height: '100%',
-            borderRadius: 999,
-            background:
-              timeLeft <= 7
-                ? 'linear-gradient(90deg, #ff5566, #ff9b42)'
-                : 'linear-gradient(90deg, #38e2c4, #49e67c)',
-            transition: 'width 220ms linear',
-          }}
-        />
+      <div className="game-meter" aria-label={`Time left: ${timeLeft} seconds`}>
+        <div style={{ width: `${timePct}%`, background: timeLeft <= 7 ? '#ff493e' : '#37ca6d' }} />
       </div>
-
-      {/* 4x4 Lily-Pad Pond Grid */}
-      <div style={{ position: 'relative' }}>
+      <div className="pond-field">
         <div className="arcade-grid-4x4" aria-label="Boop the Frogs Pond Grid">
-          {cells.map((cell, idx) => {
-            const isFrog = cell === 'frog';
-            const isGold = cell === 'gold';
-            const isCrab = cell === 'crab';
-            const isSplash = splashCell === idx;
-            const cellPopups = popups.filter((p) => p.cellIndex === idx);
-
+          {cells.map((kind, idx) => {
+            const cell = phase === 'idle' ? (preview[idx] ?? 'empty') : kind;
             return (
               <button
-                key={idx}
                 type="button"
-                className={`arcade-tile ${cell !== 'empty' ? 'arcade-bounce' : ''}`}
+                key={idx}
+                className="arcade-tile"
+                data-cell={cell}
                 onClick={() => handleBoop(idx)}
-                style={{
-                  borderRadius: '26px',
-                  background: isFrog
-                    ? 'radial-gradient(circle, rgba(73, 230, 124, 0.42), rgba(20, 88, 62, 0.85))'
-                    : isGold
-                      ? 'radial-gradient(circle, rgba(255, 210, 76, 0.5), rgba(112, 82, 18, 0.85))'
-                      : isCrab
-                        ? 'radial-gradient(circle, rgba(255, 75, 92, 0.46), rgba(98, 22, 36, 0.85))'
-                        : 'radial-gradient(circle, rgba(38, 128, 118, 0.3), rgba(18, 52, 66, 0.72))',
-                  borderColor: isFrog
-                    ? '#49e67c'
-                    : isGold
-                      ? '#ffd24c'
-                      : isCrab
-                        ? '#ff5566'
-                        : 'rgba(72, 198, 178, 0.28)',
-                  boxShadow: isFrog
-                    ? '0 0 22px rgba(73, 230, 124, 0.5)'
-                    : isGold
-                      ? '0 0 26px rgba(255, 210, 76, 0.65)'
-                      : isCrab
-                        ? '0 0 22px rgba(255, 85, 102, 0.55)'
-                        : 'none',
-                }}
                 aria-label={`Lily pad ${idx + 1}: ${cell}`}
+                disabled={phase === 'done'}
               >
-                {isFrog && <FrogSvg />}
-                {isGold && <FrogSvg gold />}
-                {isCrab && <CrabSvg />}
-                {cell === 'empty' && (
-                  <span style={{ opacity: 0.26, fontSize: 22 }} aria-hidden="true">
-                    🪷
+                {cell === 'empty' ? (
+                  <svg viewBox="0 0 100 100" aria-hidden="true">
+                    <path
+                      d="M52 48L84 30C64 1 10 15 10 52C10 97 94 97 89 54Z"
+                      fill="#72d8a8"
+                      stroke="#308879"
+                      strokeWidth="3"
+                    />
+                    <path
+                      d="M38 33L49 48 32 54M49 48L58 65"
+                      fill="none"
+                      stroke="#47b48e"
+                      strokeWidth="4"
+                      strokeLinecap="round"
+                    />
+                  </svg>
+                ) : (
+                  <span className="arcade-bounce">
+                    <GamePicture id={cell} />
                   </span>
                 )}
-                {isSplash && (
-                  <span className="arcade-ring-burst" style={{ color: '#38e2c4' }} />
-                )}
-                {cellPopups.map((p) => (
-                  <span
-                    key={p.id}
-                    className="arcade-float-pop"
-                    style={{ left: '50%', top: '30%', color: p.color }}
-                  >
-                    {p.text}
-                  </span>
-                ))}
+                {splashCell === idx && <span className="arcade-ring-burst" />}
+                {popups
+                  .filter((p) => p.cellIndex === idx)
+                  .map((p) => (
+                    <span
+                      key={p.id}
+                      className="arcade-float-pop"
+                      style={{ left: '50%', top: '30%', background: p.color }}
+                    >
+                      {p.text}
+                    </span>
+                  ))}
               </button>
             );
           })}
         </div>
-
-        {/* Clean Start / Play Again Overlay (centered cleanly inside 1280x800) */}
-        {phase !== 'playing' && (
-          <div
-            style={{
-              position: 'absolute',
-              inset: 0,
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: 12,
-              background: 'rgba(19, 17, 38, 0.72)',
-              backdropFilter: 'blur(4px)',
-              borderRadius: 24,
-              zIndex: 5,
-            }}
-          >
-            {phase === 'done' && (
-              <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', justifyContent: 'center' }}>
-                <div className="arcade-pill" style={{ fontSize: 18, color: '#49e67c' }}>
-                  <span>🐸 Score: {score}</span>
-                </div>
-                <div className="arcade-pill" style={{ fontSize: 18, color: '#ffd24c' }}>
-                  <span>🔥 Best Combo: x{maxCombo}</span>
-                </div>
-              </div>
-            )}
-            <button type="button" className="arcade-btn arcade-btn-primary" onClick={startGame}>
-              {phase === 'done' ? <RotateCcw size={20} /> : <Play size={22} fill="currentColor" />}
-              <span>{phase === 'done' ? 'Play Again!' : 'Play!'}</span>
-            </button>
-          </div>
-        )}
       </div>
+      {phase !== 'playing' && (
+        <div className="game-row">
+          {phase === 'done' && (
+            <span className="arcade-pill">
+              Score: {score} <Flame fill="#ff7439" /> Best Combo: x{maxCombo}
+            </span>
+          )}
+          <button type="button" className="arcade-btn arcade-btn-primary" onClick={startGame}>
+            {phase === 'done' ? <RotateCcw /> : <Play fill="currentColor" />}
+            {phase === 'done' ? 'Play Again!' : 'Play!'}
+          </button>
+        </div>
+      )}
     </div>
   );
 }

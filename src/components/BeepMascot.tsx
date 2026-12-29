@@ -1,5 +1,5 @@
-import React, { useEffect, useId, useState } from 'react';
-import { clampByte, type MascotMood, type RGB } from '../shared/types';
+import type { MascotMood, RGB } from '../shared/types';
+import './BeepMascot.css';
 
 export interface BeepMascotProps {
   mood: MascotMood;
@@ -8,540 +8,219 @@ export interface BeepMascotProps {
   label?: string;
   size?: 'sm' | 'md' | 'lg';
   onClick?: () => void;
+  note?: number;
 }
 
-const STYLE_ID = 'beep-mascot-component-styles';
-
-const BEEP_MASCOT_CSS = `
-@keyframes beep-float {
-  0%, 100% { transform: translateY(0px); }
-  50% { transform: translateY(-4px); }
+function Meadow() {
+  return (
+    <svg
+      className="meadow"
+      viewBox="0 0 540 400"
+      preserveAspectRatio="xMidYMid slice"
+      aria-hidden="true"
+    >
+      <g fill="none" strokeWidth="15">
+        {['#ff7150', '#ffce38', '#fff7cf', '#39bd95'].map((c, i) => (
+          <circle key={c} cx="110" cy="250" r={188 - 15 * i} stroke={c} />
+        ))}
+      </g>
+      <g fill="#fffdf1">
+        <path d="M-5 92q3-28 40-25c-2-52 79-58 85-4q36-5 40 29Z" />
+        <path d="M347 137q0-23 33-24c-7-45 63-56 66-9q31-6 36 33Z" />
+        <path d="M-9 188q0-22 34-20c8-47 61-32 63 1q27-2 32 19Z" />
+      </g>
+      <g
+        transform="translate(448 54)"
+        fill="#ffcd28"
+        stroke="#ffb11b"
+        strokeWidth="6"
+        strokeLinecap="round"
+      >
+        {Array.from({ length: 10 }, (_, i) => (
+          <path key={i} transform={`rotate(${36 * i})`} d="M0 -36v-8" />
+        ))}
+        <circle r="28" stroke="none" />
+      </g>
+      <path fill="#44b58c" d="M0 314Q400 166 540 204V400H0Z" />
+      <path fill="#aadb62" d="M0 219Q170 214 540 352V400H0Z" />
+      <path fill="#77cf82" d="M0 380Q370 248 540 262V400H0Z" />
+      {[
+        [70, 262, 1],
+        [467, 249, 0.81],
+        [512, 257, 0.62],
+      ].map(([x, y, s]) => (
+        <g key={x} transform={`translate(${x} ${y}) scale(${s})`}>
+          <ellipse cy="-52" rx="27" ry="48" fill="#158767" />
+          <path
+            d="M0 0V-58m0 30-12-13m12 1 12-13"
+            stroke="#195043"
+            strokeWidth="6"
+            strokeLinecap="round"
+          />
+        </g>
+      ))}
+      {[
+        [18, 322, 0.7],
+        [95, 355, 1],
+        [128, 336, 0.56],
+        [414, 322, 0.85],
+        [451, 345, 1.1],
+        [503, 313, 0.68],
+        [341, 381, 0.5],
+        [33, 385, 0.8],
+      ].map(([x, y, s], i) => (
+        <g key={x} transform={`translate(${x} ${y}) scale(${s})`}>
+          <path
+            d="M0 0v24q-17 0-18-14Q-9 9 0 19q6-11 16-10-1 13-16 15"
+            fill="#158767"
+            stroke="#158767"
+            strokeWidth="3"
+          />
+          {[0, 72, 144, 216, 288].map((a) => (
+            <circle
+              key={a}
+              transform={`rotate(${a})`}
+              cy="-10"
+              r="8"
+              fill={i % 3 === 1 ? '#ff6951' : '#fffdf1'}
+            />
+          ))}
+          <circle r="7" fill="#ffcf34" />
+        </g>
+      ))}
+    </svg>
+  );
 }
 
-@keyframes beep-excited-hop {
-  0%, 100% { transform: translateY(0px) scale(1, 1); }
-  35% { transform: translateY(-9px) scale(0.96, 1.05); }
-  65% { transform: translateY(0px) scale(1.06, 0.94); }
+function Notes({ color }: { color: string }) {
+  return (
+    <svg
+      className="beep-notes"
+      viewBox="0 0 400 300"
+      stroke="currentColor"
+      strokeWidth="4"
+      strokeLinejoin="round"
+      fill={color}
+      aria-hidden="true"
+    >
+      {[
+        [68, 126, -18],
+        [313, 74, 12],
+        [344, 206, 25],
+      ].map(([x, y, r]) => (
+        <g key={x} transform={`translate(${x} ${y}) rotate(${r})`}>
+          <path d="M0 0v-37l25 6v14L0-24" />
+          <ellipse cx="-10" rx="11" ry="9" />
+        </g>
+      ))}
+      <path
+        fill="#fff"
+        d="M50 178q3 16 17 19-14 2-17 19-3-17-17-19 14-3 17-19M274 24q2 14 14 16-12 2-14 16-2-14-14-16 12-2 14-16"
+      />
+    </svg>
+  );
 }
-
-@keyframes beep-dance-groove {
-  0%, 100% { transform: translateY(0px) rotate(-4deg); }
-  25% { transform: translateY(-6px) rotate(0deg); }
-  50% { transform: translateY(0px) rotate(4deg); }
-  75% { transform: translateY(-6px) rotate(0deg); }
-}
-
-@keyframes beep-giggle-boing {
-  0% { transform: scale(1, 1); }
-  22% { transform: scale(1.16, 0.84) translateY(5px); }
-  48% { transform: scale(0.92, 1.12) translateY(-10px); }
-  72% { transform: scale(1.05, 0.96) translateY(0px); }
-  100% { transform: scale(1, 1); }
-}
-
-@keyframes beep-blink {
-  0%, 92%, 100% { transform: scaleY(1); }
-  96% { transform: scaleY(0.12); }
-}
-
-@keyframes beep-dizzy-spin {
-  0% { transform: rotate(0deg); }
-  100% { transform: rotate(360deg); }
-}
-
-@keyframes beep-zzz-rise {
-  0% { transform: translate(0px, 2px) scale(0.75); opacity: 0; }
-  30% { opacity: 0.95; }
-  100% { transform: translate(10px, -16px) scale(1.15); opacity: 0; }
-}
-
-@keyframes beep-sparkle-pop {
-  0% { transform: scale(0.4) rotate(0deg); opacity: 0; }
-  45% { transform: scale(1.15) rotate(20deg); opacity: 1; }
-  100% { transform: scale(0.5) rotate(45deg); opacity: 0; }
-}
-
-.beep-root {
-  position: relative;
-  display: inline-flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  background: transparent;
-  border: none;
-  padding: 4px;
-  cursor: pointer;
-  color: var(--text-main, #f8f7ff);
-  outline: none;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.beep-root:focus-visible .beep-svg-wrap {
-  box-shadow: 0 0 0 3px #38e2c4;
-  border-radius: 22px;
-}
-
-.beep-svg-wrap {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.beep-body-idle {
-  animation: beep-float 3s ease-in-out infinite;
-}
-
-.beep-body-excited,
-.beep-body-cheering {
-  animation: beep-excited-hop 0.72s cubic-bezier(0.22, 1, 0.36, 1) infinite;
-}
-
-.beep-body-dancing {
-  animation: beep-dance-groove 0.85s ease-in-out infinite;
-}
-
-.beep-body-giggle {
-  animation: beep-giggle-boing 0.52s cubic-bezier(0.22, 1, 0.36, 1) 1 !important;
-}
-
-.beep-eye-blink {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: beep-blink 4.2s ease-in-out infinite;
-}
-
-.beep-spiral {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: beep-dizzy-spin 1.8s linear infinite;
-}
-
-.beep-zzz-1 {
-  animation: beep-zzz-rise 2.2s ease-out infinite;
-}
-
-.beep-zzz-2 {
-  animation: beep-zzz-rise 2.2s ease-out 0.9s infinite;
-}
-
-.beep-badge {
-  position: absolute;
-  top: -6px;
-  right: -10px;
-  min-width: 30px;
-  height: 30px;
-  padding: 0 7px;
-  border-radius: 999px;
-  background: linear-gradient(145deg, #2d275c 0%, #1d193d 100%);
-  border: 2px solid rgba(255, 255, 255, 0.25);
-  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.42);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 15px;
-  line-height: 1;
-  pointer-events: none;
-  z-index: 3;
-}
-
-.beep-label {
-  font-size: 12px;
-  font-weight: 800;
-  letter-spacing: 0.01em;
-  line-height: 1.25;
-  padding: 5px 12px;
-  border-radius: 14px;
-  background: rgba(38, 33, 76, 0.92);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  color: #f8f7ff;
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
-  max-width: 248px;
-  text-align: center;
-  white-space: normal;
-  word-wrap: break-word;
-}
-
-.beep-giggle-pop {
-  position: absolute;
-  top: -12px;
-  left: 50%;
-  transform: translateX(-50%);
-  font-size: 18px;
-  pointer-events: none;
-  animation: beep-sparkle-pop 0.55s ease-out forwards;
-  z-index: 4;
-}
-`;
-
-function ensureStylesInjected(): void {
-  if (typeof document === 'undefined') return;
-  if (document.getElementById(STYLE_ID)) return;
-  const style = document.createElement('style');
-  style.id = STYLE_ID;
-  style.textContent = BEEP_MASCOT_CSS;
-  document.head.appendChild(style);
-}
-
-const DIMENSIONS: Record<'sm' | 'md' | 'lg', number> = {
-  sm: 68,
-  md: 96,
-  lg: 132,
-};
 
 export function BeepMascot({
   mood,
-  accentRgb = [56, 226, 196] as const,
-  badgeIcon,
+  accentRgb = [255, 87, 54],
   label,
+  badgeIcon,
   size = 'md',
   onClick,
+  note = 0,
 }: BeepMascotProps) {
-  ensureStylesInjected();
-
-  const uid = useId().replace(/:/g, '');
-  const antennaGradId = `beep-ant-${uid}`;
-  const shellGradId = `beep-shell-${uid}`;
-  const visorGradId = `beep-visor-${uid}`;
-
-  const [giggling, setGiggling] = useState(false);
-
-  useEffect(() => {
-    if (!giggling) return;
-    const t = window.setTimeout(() => setGiggling(false), 540);
-    return () => window.clearTimeout(t);
-  }, [giggling]);
-
-  const r = clampByte(accentRgb[0]);
-  const g = clampByte(accentRgb[1]);
-  const b = clampByte(accentRgb[2]);
-  const accentCss = `rgb(${r}, ${g}, ${b})`;
-  const accentGlow = `rgba(${r}, ${g}, ${b}, 0.65)`;
-  const px = DIMENSIONS[size];
-
-  const handleTap = () => {
-    setGiggling(true);
-    onClick?.();
-  };
-
-  const bodyAnimClass = giggling
-    ? 'beep-body-giggle'
-    : mood === 'excited'
-      ? 'beep-body-excited'
-      : mood === 'cheering'
-        ? 'beep-body-cheering'
-        : mood === 'dancing'
-          ? 'beep-body-dancing'
-          : 'beep-body-idle';
-
-  const eyeColor = mood === 'oops' ? '#ffd24c' : mood === 'cheering' ? '#49e67c' : accentCss;
-  const showRosyCheeks =
-    mood === 'happy' || mood === 'excited' || mood === 'cheering' || mood === 'dancing' || giggling;
-
-  const armsRaised = mood === 'cheering' || mood === 'excited' || giggling;
-  const tiltDeg = mood === 'oops' ? -6 : mood === 'thinking' ? 5 : 0;
-
+  const big = size === 'lg';
+  const jumping = ['cheering', 'excited', 'dancing'].includes(mood);
+  const accent = `rgb(${accentRgb.join(',')})`;
   return (
     <button
       type="button"
-      className="beep-root"
-      onClick={handleTap}
+      className={`beep-root beep-${size}`}
+      data-mood={mood}
       aria-label={`Beep the Glow-Bot, feeling ${mood}${label ? `: ${label}` : ''}`}
-      title="Boop Beep!"
+      onClick={onClick}
     >
-      <div className="beep-svg-wrap" style={{ width: px, height: px }}>
-        {giggling && (
-          <span className="beep-giggle-pop" aria-hidden="true">
-            ✨
-          </span>
-        )}
-
-        {badgeIcon && (
-          <span className="beep-badge" aria-hidden="true">
-            {badgeIcon}
-          </span>
-        )}
-
-        <svg
-          width={px}
-          height={px}
-          viewBox="0 0 120 120"
-          fill="none"
-          xmlns="http://www.w3.org/2000/svg"
-          className={bodyAnimClass}
-          style={{ overflow: 'visible' }}
-        >
-          <defs>
-            <radialGradient id={antennaGradId} cx="50%" cy="50%" r="50%">
-              <stop offset="0%" stopColor="#ffffff" stopOpacity="0.95" />
-              <stop offset="45%" stopColor={accentCss} stopOpacity="0.95" />
-              <stop offset="100%" stopColor={accentCss} stopOpacity="0" />
-            </radialGradient>
-            <linearGradient id={shellGradId} x1="20" y1="24" x2="100" y2="108" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#f3f4ff" />
-              <stop offset="55%" stopColor="#cfd5f5" />
-              <stop offset="100%" stopColor="#949cd0" />
-            </linearGradient>
-            <linearGradient id={visorGradId} x1="28" y1="42" x2="92" y2="82" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#1b1838" />
-              <stop offset="100%" stopColor="#0c0a1c" />
-            </linearGradient>
-          </defs>
-
-          {/* Soft floor shadow */}
-          <ellipse cx="60" cy="112" rx="30" ry="6" fill="rgba(6, 4, 18, 0.42)" />
-
-          <g transform={`rotate(${tiltDeg} 60 66)`}>
-            {/* Glowing Antenna */}
-            <circle cx="60" cy="16" r="15" fill={`url(#${antennaGradId})`} opacity="0.72" />
-            <path
-              d="M60 32 C60 26, 60 23, 60 19"
-              stroke="#9da6da"
-              strokeWidth="4.5"
-              strokeLinecap="round"
-            />
-            <circle
-              cx="60"
-              cy="15"
-              r="7.5"
-              fill={accentCss}
-              stroke="#ffffff"
-              strokeWidth="2"
-              style={{ filter: `drop-shadow(0 0 6px ${accentGlow})` }}
-            />
-            <circle cx="57.5" cy="12.5" r="2.2" fill="#ffffff" opacity="0.88" />
-
-            {/* Cute side headphone pods / arms */}
-            <g transform={armsRaised ? 'rotate(-36 22 68)' : mood === 'dancing' ? 'rotate(-18 22 68)' : ''}>
-              <rect x="11" y="57" width="12" height="24" rx="6" fill="#6b5ce7" stroke="#312966" strokeWidth="2.5" />
-              <rect x="13" y="62" width="4" height="12" rx="2" fill={accentCss} opacity="0.8" />
+      {big && (
+        <>
+          <Meadow />
+          <span className="beep-shadow" />
+          {jumping && <Notes key={note} color={accent} />}
+        </>
+      )}
+      <svg
+        key={note}
+        className="beep-bot"
+        viewBox="0 0 270 272"
+        fill="#ffbe26"
+        stroke="currentColor"
+        strokeWidth="5.5"
+        strokeLinejoin="round"
+        strokeLinecap="round"
+        aria-hidden="true"
+      >
+        <g className="beep-body">
+          <path d="M114 212v22m42-22v22" strokeWidth="18" />
+          <path fill="#fc5937" d="M125 250H76q0-25 28-25 24 0 21 25Zm20 0h49q0-25-28-25-24 0-21 25Z" />
+          <g fill="none" strokeWidth="17">
+            <path d="M98 174Q70 177 59 202" />
+            <path d="M175 174q42 27 58-13" />
+          </g>
+          <g fill="#ff603f">
+            <path d="M42 190q7-10 20-2l12 10q11 13-5 17l-2 8q-5 11-20 0-14-10-5-33Z" />
+          </g>
+          <rect x="87" y="142" width="96" height="78" rx="25" />
+          <rect x="103" y="175" width="64" height="28" rx="10" fill="#fffdf1" strokeWidth="4" />
+          {[accent, '#ffbc22', '#2ec69a'].map((c, i) => (
+            <circle key={i} cx={118 + i * 17} cy="189" r="6" fill={c} stroke="none" />
+          ))}
+          <g className="beep-head">
+            <path d="M135 60V28" strokeWidth="9" />
+            <circle cx="135" cy="24" r="14" fill={accent} />
+            <circle cx="131" cy="20" r="4" fill="white" stroke="none" />
+            <rect x="26" y="81" width="218" height="53" rx="18" fill="#ff5b37" />
+            <rect x="41" y="46" width="188" height="117" rx="47" />
+            <path d="M63 75q9-17 32-17h13" fill="none" stroke="#fff7c0" strokeWidth="7" />
+            <rect x="57" y="68" width="156" height="81" rx="35" fill="#fffdf1" strokeWidth="4" />
+            <g fill="#ff856e" stroke="none">
+              <ellipse cx="81" cy="123" rx="11" ry="7" />
+              <ellipse cx="189" cy="123" rx="11" ry="7" />
             </g>
-            <g transform={armsRaised ? 'rotate(36 98 68)' : mood === 'dancing' ? 'rotate(18 98 68)' : ''}>
-              <rect x="97" y="57" width="12" height="24" rx="6" fill="#6b5ce7" stroke="#312966" strokeWidth="2.5" />
-              <rect x="103" y="62" width="4" height="12" rx="2" fill={accentCss} opacity="0.8" />
+            <g className="beep-eyes">
+              {[99, 171].map((x) => (
+                <g key={x} transform={`translate(${x} 103)`}>
+                  {jumping || mood === 'sleepy' ? (
+                    <path
+                      d={jumping ? 'M-10 3Q0-15 10 3' : 'M-10 0Q0 10 10 0'}
+                      fill="none"
+                      strokeWidth="7"
+                    />
+                  ) : (
+                    <>
+                      <ellipse rx="9" ry="14" fill="currentColor" stroke="none" />
+                      <circle cx="-2" cy="-6" r="3" fill="white" stroke="none" />
+                    </>
+                  )}
+                </g>
+              ))}
             </g>
-
-            {/* Stubby Toy Feet */}
-            <rect x="37" y="96" width="16" height="11" rx="5.5" fill="#5246b5" stroke="#2c2463" strokeWidth="2.5" />
-            <rect x="67" y="96" width="16" height="11" rx="5.5" fill="#5246b5" stroke="#2c2463" strokeWidth="2.5" />
-
-            {/* Rounded Robot Chassis */}
-            <rect
-              x="22"
-              y="32"
-              width="76"
-              height="68"
-              rx="28"
-              fill={`url(#${shellGradId})`}
-              stroke="#3b3478"
-              strokeWidth="3"
-            />
-            {/* Top highlight rim */}
-            <path
-              d="M36 37 H84"
-              stroke="#ffffff"
-              strokeWidth="3.5"
-              strokeLinecap="round"
-              opacity="0.7"
-            />
-
-            {/* Belly Power Button */}
-            <circle cx="60" cy="90" r="4" fill={accentCss} opacity="0.9" />
-            <circle cx="48" cy="90" r="2.2" fill="#8b92c7" />
-            <circle cx="72" cy="90" r="2.2" fill="#8b92c7" />
-
-            {/* Curved Dark Glass Visor */}
-            <rect
-              x="30"
-              y="43"
-              width="60"
-              height="39"
-              rx="16"
-              fill={`url(#${visorGradId})`}
-              stroke="#4f46a3"
-              strokeWidth="2.5"
-            />
-            {/* Visor glass glare */}
-            <path
-              d="M37 49 Q47 45 58 47"
-              stroke="#ffffff"
-              strokeWidth="2.4"
-              strokeLinecap="round"
-              opacity="0.22"
-            />
-
-            {/* Rosy Cheeks */}
-            {showRosyCheeks && (
-              <>
-                <ellipse cx="38" cy="70" rx="4.5" ry="2.8" fill="#ff5ca8" opacity="0.55" />
-                <ellipse cx="82" cy="70" rx="4.5" ry="2.8" fill="#ff5ca8" opacity="0.55" />
-              </>
-            )}
-
-            {/* Expressive Eyes by Mood */}
-            {mood === 'happy' && !giggling && (
-              <g className="beep-eye-blink">
-                <rect x="42" y="54" width="10" height="13" rx="5" fill={eyeColor} />
-                <circle cx="45" cy="57.5" r="2.2" fill="#ffffff" />
-                <rect x="68" y="54" width="10" height="13" rx="5" fill={eyeColor} />
-                <circle cx="71" cy="57.5" r="2.2" fill="#ffffff" />
-              </g>
-            )}
-
-            {(mood === 'excited' || giggling) && (
-              <g>
-                {/* Sparkling Star Eyes */}
-                <path
-                  d="M47 51 L49.5 57.5 L56 60 L49.5 62.5 L47 69 L44.5 62.5 L38 60 L44.5 57.5 Z"
-                  fill="#ffd24c"
-                />
-                <path
-                  d="M73 51 L75.5 57.5 L82 60 L75.5 62.5 L73 69 L70.5 62.5 L64 60 L70.5 57.5 Z"
-                  fill="#ffd24c"
-                />
-              </g>
-            )}
-
-            {mood === 'cheering' && !giggling && (
-              <g>
-                <path
-                  d="M40 62 Q47 52 54 62"
-                  stroke={eyeColor}
-                  strokeWidth="4.2"
-                  strokeLinecap="round"
-                  fill="none"
-                />
-                <path
-                  d="M66 62 Q73 52 80 62"
-                  stroke={eyeColor}
-                  strokeWidth="4.2"
-                  strokeLinecap="round"
-                  fill="none"
-                />
-              </g>
-            )}
-
-            {mood === 'oops' && !giggling && (
-              <g>
-                <g className="beep-spiral">
-                  <path
-                    d="M47 60 m-6 0 a6 6 0 1 0 12 0 a4 4 0 1 0 -8 0 a2 2 0 1 0 4 0"
-                    stroke="#ffd24c"
-                    strokeWidth="2.6"
-                    strokeLinecap="round"
-                    fill="none"
-                  />
-                </g>
-                <g className="beep-spiral">
-                  <path
-                    d="M73 60 m-6 0 a6 6 0 1 0 12 0 a4 4 0 1 0 -8 0 a2 2 0 1 0 4 0"
-                    stroke="#ff5ca8"
-                    strokeWidth="2.6"
-                    strokeLinecap="round"
-                    fill="none"
-                  />
-                </g>
-              </g>
-            )}
-
-            {mood === 'thinking' && !giggling && (
-              <g>
-                <circle cx="49" cy="57" r="5.5" fill={eyeColor} />
-                <circle cx="51" cy="55.5" r="2" fill="#ffffff" />
-                <circle cx="75" cy="57" r="5.5" fill={eyeColor} />
-                <circle cx="77" cy="55.5" r="2" fill="#ffffff" />
-                {/* Thoughtful raised brow */}
-                <path d="M67 49 Q74 46 80 50" stroke={eyeColor} strokeWidth="2.5" strokeLinecap="round" />
-              </g>
-            )}
-
-            {mood === 'dancing' && !giggling && (
-              <g>
-                <path
-                  d="M40 61 Q47 53 54 61"
-                  stroke="#ff5ca8"
-                  strokeWidth="4"
-                  strokeLinecap="round"
-                  fill="none"
-                />
-                <rect x="68" y="54" width="10" height="12" rx="5" fill={eyeColor} />
-                <circle cx="71" cy="57.5" r="2.2" fill="#ffffff" />
-              </g>
-            )}
-
-            {mood === 'sleepy' && !giggling && (
-              <g>
-                <path d="M41 61 Q47 65 53 61" stroke="#9d7bff" strokeWidth="3.5" strokeLinecap="round" />
-                <path d="M67 61 Q73 65 79 61" stroke="#9d7bff" strokeWidth="3.5" strokeLinecap="round" />
-              </g>
-            )}
-
-            {/* Expressive Mouth */}
-            {(mood === 'happy' || mood === 'dancing') && !giggling && (
-              <path
-                d="M53 71 Q60 77 67 71"
-                stroke="#ffffff"
-                strokeWidth="3"
-                strokeLinecap="round"
-                fill="none"
-              />
-            )}
-            {(mood === 'excited' || mood === 'cheering' || giggling) && (
-              <path
-                d="M51 69 Q60 80 69 69 Z"
-                fill="#ff5ca8"
-                stroke="#ffffff"
-                strokeWidth="2"
-                strokeLinejoin="round"
-              />
-            )}
-            {mood === 'oops' && !giggling && (
-              <path
-                d="M52 73 Q56 69 60 73 Q64 77 68 73"
-                stroke="#ffd24c"
-                strokeWidth="2.8"
-                strokeLinecap="round"
-                fill="none"
-              />
-            )}
-            {mood === 'thinking' && !giggling && (
-              <path
-                d="M56 73 H65"
-                stroke="#b8b3de"
-                strokeWidth="3"
-                strokeLinecap="round"
-              />
-            )}
-            {mood === 'sleepy' && !giggling && (
-              <circle cx="60" cy="73" r="3.2" fill="#9d7bff" opacity="0.85" />
-            )}
-
-            {/* Ambient mood extras */}
-            {mood === 'cheering' && (
-              <>
-                <path d="M18 30 L20 35 L25 37 L20 39 L18 44 L16 39 L11 37 L16 35 Z" fill="#ffd24c" />
-                <path d="M102 26 L104 31 L109 33 L104 35 L102 40 L100 35 L95 33 L100 31 Z" fill="#38e2c4" />
-              </>
-            )}
-
-            {mood === 'dancing' && (
-              <g fill="#ffd24c">
-                <text x="10" y="34" fontSize="15" fontWeight="bold">♪</text>
-                <text x="98" y="30" fontSize="15" fontWeight="bold" fill="#ff5ca8">♫</text>
-              </g>
-            )}
-
-            {mood === 'sleepy' && (
-              <g fill="#b8b3de" fontWeight="800">
-                <text x="88" y="34" fontSize="12" className="beep-zzz-1">z</text>
-                <text x="96" y="25" fontSize="15" className="beep-zzz-2">Z</text>
-              </g>
+            {mood === 'oops' || mood === 'thinking' ? (
+              <circle cx="135" cy="122" r="6" fill="currentColor" />
+            ) : jumping ? (
+              <path d="M115 113h40q-2 24-20 24t-20-24Z" fill="#ff715a" />
+            ) : (
+              <path d="M122 116q13 17 26 0" fill="none" />
             )}
           </g>
-        </svg>
-      </div>
-
-      {label && <span className="beep-label">{label}</span>}
+          <g fill="#ff603f">
+            {' '}
+            <g className="beep-hand">
+              <path d="M218 166q-15-8-12-26 2-11 13-3l4-17q3-10 12-5 5 1 4 14 14-17 20-4 4 7-9 29-11 20-32 12Z" />
+            </g>
+          </g>
+        </g>
+      </svg>
+      {!big && (label || badgeIcon) && <span className="beep-message">{label || badgeIcon}</span>}
     </button>
   );
 }

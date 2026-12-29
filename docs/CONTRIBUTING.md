@@ -106,8 +106,11 @@ python3 -m unittest discover -s diff_harness/tests -v
 python3 -m unittest discover -s optical_hil/tests -v
 python3 -m unittest discover -s keybowctl/tests -v
 
-# ARM Cortex-M0+ RP2040 CPU emulation tests (one-time npm install inside emulator/rp2040-cpu)
-(cd emulator/rp2040-cpu && npm install && npm test)
+# Full-stack Python E2E integration suite (unchanged firmware + live bridge --emu + synthetic optical HIL)
+python3 -m unittest discover -s tests/integration -v
+
+# ARM Cortex-M0+ RP2040 CPU emulation tests (one-time npm ci inside emulator/rp2040-cpu)
+(cd emulator/rp2040-cpu && npm ci && npm test)
 python3 -m keybowctl rp2040-probe
 
 # CLI & sample fixture smoke checks
@@ -117,10 +120,19 @@ python3 -m keybowctl diff compare \
   diff_harness/fixtures/sample_real_synthetic_fixture.trace.json
 python3 -m keybowctl optical coverage
 
-# Web studio TypeScript, unit tests, and production build
+# Web studio TypeScript, unit tests, production build & real headless Chromium E2E
 npm run typecheck
 npm test
 npm run build
+npm run test:e2e
+
+# Public repository privacy, license & metadata hygiene check (also enforced in CI)
+bash scripts/prep-public-check.sh
 ```
 
 When opening a PR, please state explicitly which checks ran in simulation/emulation and which (if any) were verified on physical Keybow 2040 hardware.
+
+### GitHub Actions Workflows
+- `.github/workflows/ci.yml` runs the fast required Linux suite on every push and PR (Web Studio + RP2040 ARM CPU, Python 3.11 & 3.12 unit + E2E integration, headless Chromium browser E2E against live `bridge --emu`, and `prep-public` hygiene + Mac kit packaging).
+- `.github/workflows/macos-ci.yml` runs native Apple Silicon (`macos-15`) verification of Web Studio, RP2040 CPU, Python 3.12, and Mac kit packaging independently so GitHub's hosted macOS runner queue never blocks core CI feedback.
+- Physical USB-C Keybow 2040 and live webcam HIL tests are intentionally excluded from hosted CI and run locally via `keybowctl diff` and `keybowctl optical`.

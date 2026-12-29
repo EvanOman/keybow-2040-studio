@@ -3,6 +3,7 @@ import {
   Blocks,
   Gamepad2,
   Home,
+  Pointer,
   Keyboard,
   Palette,
   Plug,
@@ -11,6 +12,7 @@ import {
 } from 'lucide-react';
 import { soundEngine } from './audio';
 import { MagicBlocks } from './blocks';
+import { DoorArt } from './components/DoorArt';
 import { BeepMascot } from './components/BeepMascot';
 import { ConfettiCanvas, type ConfettiCanvasHandle } from './components/ConfettiCanvas';
 import { KeybowPad } from './components/KeybowPad';
@@ -57,6 +59,18 @@ interface StudioPrefs {
 
 const PREFS_STORAGE_KEY = 'keybow_studio_prefs_v1';
 
+const KEY_COLORS: RGB[] = [
+  [255, 92, 69],
+  [255, 154, 47],
+  [255, 217, 57],
+  [180, 228, 76],
+  [69, 217, 140],
+  [51, 211, 197],
+  [76, 187, 255],
+  [90, 139, 252],
+  [255, 132, 171],
+];
+
 const DEFAULT_PREFS: StudioPrefs = {
   rotation: 0,
   brightness: 90,
@@ -95,7 +109,8 @@ export function App() {
   const [pressedKeys, setPressedKeys] = useState<Set<number>>(() => new Set());
   const [mascotMood, setMascotMood] = useState<MascotMood>('happy');
   const [mascotBadge, setMascotBadge] = useState<string | undefined>('✨');
-  const [mascotAccent, setMascotAccent] = useState<RGB>([56, 226, 196]);
+  const [mascotAccent, setMascotAccent] = useState<RGB>([255, 89, 47]);
+  const [note, setNote] = useState(0);
   const [disconnectNotice, setDisconnectNotice] = useState<string | null>(null);
 
   const confettiRef = useRef<ConfettiCanvasHandle | null>(null);
@@ -119,9 +134,7 @@ export function App() {
   // Active transport instance
   const transportRef = useRef<KeybowTransport>(new VirtualKeybowTransport());
   const chaosRef = useRef<ChaosMockTransport | null>(null);
-  const [snapshot, setSnapshot] = useState<ConnectionSnapshot>(() =>
-    transportRef.current.getSnapshot(),
-  );
+  const [snapshot, setSnapshot] = useState<ConnectionSnapshot>(() => transportRef.current.getSnapshot());
 
   // Persist user preferences safely
   useEffect(() => {
@@ -213,12 +226,13 @@ export function App() {
       // Front Door interactive joy: every tap makes rainbow ripples, plays a chime, and delights Beep!
       if (modeRef.current === 'home' && pressed) {
         const hue = (uiIndex * 24 + 15) % 360;
-        const rgb = hslToRgb(hue, 0.95, 0.56);
+        const rgb = ledsRef.current[uiIndex];
         homeRippleRef.current = {
           uiIndex,
           startMs: typeof performance !== 'undefined' ? performance.now() : Date.now(),
           hue,
         };
+        setNote((n) => n + 1);
         setMascotAccent(rgb);
         setMascotMood('excited');
         setMascotBadge('🎵');
@@ -256,9 +270,7 @@ export function App() {
       const offStatus = next.onStatus((nextSnap) => {
         setSnapshot(nextSnap);
         if (nextSnap.state === 'error' || nextSnap.state === 'reconnecting') {
-          setDisconnectNotice(
-            nextSnap.lastError || 'Keybow unplugged — still playable on screen!',
-          );
+          setDisconnectNotice(nextSnap.lastError || 'Keybow unplugged — still playable on screen!');
         } else if (nextSnap.state === 'connected') {
           setDisconnectNotice(null);
           syncFrameToHardware(ledsRef.current, true);
@@ -302,8 +314,7 @@ export function App() {
   // Initialize default transport (auto-connect Mac local bridge if ?bridge=1 is present)
   useEffect(() => {
     let active = true;
-    const params =
-      typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+    const params = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
     const autoBridge = params?.get('bridge') === '1';
     const initial = autoBridge
       ? new WsBridgeTransport({ url: resolveDefaultBridgeWsUrl() })
@@ -375,8 +386,13 @@ export function App() {
       for (let i = 0; i < 16; i++) {
         const row = Math.floor(i / 4);
         const col = i % 4;
-        const baseHue = (now * 0.045 + col * 28 + row * 22) % 360;
-        let rgb = hslToRgb(baseHue, 0.88, 0.44);
+        const phase = now / 2300 + row * 2 + col;
+        const base = Math.floor(phase);
+        const a = KEY_COLORS[base % KEY_COLORS.length];
+        const b = KEY_COLORS[(base + 1) % KEY_COLORS.length];
+        const mix = (1 - Math.cos((phase - base) * Math.PI)) / 2;
+        const channel = (c: number) => Math.round(a[c] + (b[c] - a[c]) * mix);
+        let rgb: RGB = [channel(0), channel(1), channel(2)];
 
         if (ripple && rippleAge < 0.85) {
           const dist = Math.hypot(row - rRow, col - rCol);
@@ -519,7 +535,7 @@ export function App() {
         : 'Keybow';
 
   return (
-    <div className="studio-shell">
+    <div className="studio-shell" data-mode={mode}>
       <ConfettiCanvas ref={confettiRef} />
 
       <header className="top-bar">
@@ -530,22 +546,20 @@ export function App() {
           aria-label="Keybow Wonder Studio Home"
         >
           <span className="brand-badge" aria-hidden="true">
-            <span className="brand-dot" style={{ background: '#ff5ca8' }} />
-            <span className="brand-dot" style={{ background: '#ffd24c' }} />
-            <span className="brand-dot" style={{ background: '#38e2c4' }} />
-            <span className="brand-dot" style={{ background: '#9d7bff' }} />
+            <i />
+            <i />
+            <i />
+            <i />
           </span>
-          <span>Keybow Wonder Studio</span>
+          <span>
+            Keybow <em>Studio</em>
+          </span>
         </button>
 
         {mode !== 'home' && (
           <nav className="mode-nav-pills" aria-label="Studio Modes">
-            <button
-              type="button"
-              className="mode-nav-btn"
-              onClick={() => handleOpenMode('home')}
-            >
-              <Home size={16} />
+            <button type="button" className="mode-nav-btn" onClick={() => handleOpenMode('home')}>
+              <Home size={21} />
               <span>Home</span>
             </button>
             <button
@@ -553,7 +567,7 @@ export function App() {
               className={`mode-nav-btn ${mode === 'lights' ? 'active' : ''}`}
               onClick={() => handleOpenMode('lights')}
             >
-              <Palette size={16} />
+              <Palette size={21} />
               <span>Lights</span>
             </button>
             <button
@@ -561,7 +575,7 @@ export function App() {
               className={`mode-nav-btn ${mode === 'arcade' ? 'active' : ''}`}
               onClick={() => handleOpenMode('arcade')}
             >
-              <Gamepad2 size={16} />
+              <Gamepad2 size={21} />
               <span>Games</span>
             </button>
             <button
@@ -569,7 +583,7 @@ export function App() {
               className={`mode-nav-btn ${mode === 'blocks' ? 'active' : ''}`}
               onClick={() => handleOpenMode('blocks')}
             >
-              <Blocks size={16} />
+              <Blocks size={21} />
               <span>Blocks</span>
             </button>
           </nav>
@@ -590,7 +604,7 @@ export function App() {
               className={`status-dot ${isRealHardware ? 'real' : isErrorState ? 'error' : 'sim'}`}
               aria-hidden="true"
             />
-            <Plug size={16} />
+            <Plug size={21} />
             <span>{connectionLabel}</span>
           </button>
 
@@ -609,7 +623,7 @@ export function App() {
             aria-label={muted ? 'Unmute Sound' : 'Mute Sound'}
             title={muted ? 'Unmute Sound' : 'Mute Sound'}
           >
-            {muted ? <VolumeX size={18} /> : <Volume2 size={18} />}
+            {muted ? <VolumeX size={22} /> : <Volume2 size={22} />}
           </button>
         </div>
       </header>
@@ -623,6 +637,7 @@ export function App() {
                 accentRgb={mascotAccent}
                 badgeIcon={mascotBadge}
                 size="lg"
+                note={note}
                 onClick={() => {
                   soundEngine.unlock();
                   soundEngine.play('giggle');
@@ -639,46 +654,36 @@ export function App() {
                 onKeyDown={handlePadDown}
                 onKeyUp={handlePadUp}
                 rotation={rotation}
-                showKeyHints={showKeyHints}
+                showKeyHints
                 size="md"
                 interactive
               />
+              {note === 0 && (
+                <span className="tap-cue" aria-hidden="true">
+                  <Pointer fill="white" strokeWidth={2.2} />
+                </span>
+              )}
             </div>
           </section>
 
           <section className="door-grid" aria-label="Choose an activity">
-            <button
-              type="button"
-              className="door-card door-lights"
-              onClick={() => handleOpenMode('lights')}
-            >
-              <span className="door-icon-bubble" aria-hidden="true">
-                <Palette size={44} strokeWidth={2.2} color="#ffffff" />
-              </span>
-              <span className="door-title">Light Lab</span>
-            </button>
-
-            <button
-              type="button"
-              className="door-card door-arcade"
-              onClick={() => handleOpenMode('arcade')}
-            >
-              <span className="door-icon-bubble" aria-hidden="true">
-                <Gamepad2 size={44} strokeWidth={2.2} color="#ffffff" />
-              </span>
-              <span className="door-title">Play Games</span>
-            </button>
-
-            <button
-              type="button"
-              className="door-card door-blocks"
-              onClick={() => handleOpenMode('blocks')}
-            >
-              <span className="door-icon-bubble" aria-hidden="true">
-                <Blocks size={44} strokeWidth={2.2} color="#ffffff" />
-              </span>
-              <span className="door-title">Magic Blocks</span>
-            </button>
+            {(
+              [
+                ['lights', 'Light Lab'],
+                ['arcade', 'Play Games'],
+                ['blocks', 'Magic Blocks'],
+              ] as const
+            ).map(([id, title]) => (
+              <button
+                key={id}
+                type="button"
+                className={`door-card door-${id}`}
+                onClick={() => handleOpenMode(id)}
+              >
+                <DoorArt mode={id} />
+                <span className="door-title">{title}</span>
+              </button>
+            ))}
           </section>
         </main>
       ) : (
@@ -692,7 +697,7 @@ export function App() {
                 brightness={brightness}
                 onBrightnessChange={setBrightness}
                 sound={soundEngine}
-                onMascotChange={(mood, badge) => setMascot(mood, badge)}
+                onMascotChange={setMascot}
                 subscribeKeys={subscribeKeys}
               />
             )}
@@ -709,7 +714,7 @@ export function App() {
               <MagicBlocks
                 onFrameChange={applyFrame}
                 sound={soundEngine}
-                onMascotChange={(mood, badge) => setMascot(mood, badge)}
+                onMascotChange={setMascot}
                 onConfetti={() => triggerConfetti()}
                 subscribeKeys={subscribeKeys}
                 getPressedKeys={getPressedKeys}
@@ -765,12 +770,7 @@ export function App() {
       {disconnectNotice && (
         <div className="toast-banner" role="status">
           <span>🔌 {disconnectNotice}</span>
-          <button
-            type="button"
-            className="pill-btn"
-            style={{ padding: '5px 12px', background: 'rgba(19,17,38,0.45)' }}
-            onClick={() => setDrawerOpen(true)}
-          >
+          <button type="button" className="pill-btn" onClick={() => setDrawerOpen(true)}>
             Fix
           </button>
         </div>

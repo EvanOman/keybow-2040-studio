@@ -1,0 +1,156 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  web-and-rp2040-cpu:
+    name: Web Studio & RP2040 CPU (ubuntu-latest)
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            emulator/rp2040-cpu/package-lock.json
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install locked Web Studio dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Typecheck, Vitest unit suite & production build
+        run: |
+          npm run typecheck
+          npm test
+          npm run build
+
+      - name: Install locked RP2040js CPU emulator dependencies & run ARM tests
+        run: |
+          cd emulator/rp2040-cpu
+          npm ci --no-audit --no-fund
+          npm test
+
+      - name: Run RP2040 ARM Cortex-M0+ CPU self-test probe via keybowctl
+        run: python3 -m keybowctl rp2040-probe
+
+  python-emulator-and-integration:
+    name: Python Emulator, Diff & Optical HIL (ubuntu-latest, py${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12"]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install package with optional Pillow renderer
+        run: python3 -m pip install --no-cache-dir -e ".[render]"
+
+      - name: Run all Python unit test suites (no physical board or camera)
+        run: |
+          python3 -m unittest discover -s emulator/keybow_emu/tests -v
+          python3 -m unittest discover -s bridge/tests -v
+          python3 -m unittest discover -s diff_harness/tests -v
+          python3 -m unittest discover -s optical_hil/tests -v
+          python3 -m unittest discover -s keybowctl/tests -v
+
+      - name: Run full-stack Python E2E integration tests (real unchanged firmware + bridge + diff + synthetic optical HIL)
+        run: python3 -m unittest discover -s tests/integration -v
+
+      - name: Verify CLI example rendering, differential fixture compare & optical coverage matrix
+        run: |
+          python3 -m keybowctl --help >/dev/null
+          python3 -m keybowctl emu run examples/rainbow_wave.py --duration-ms 300 --screenshot /tmp/ci-rainbow.png
+          test -s /tmp/ci-rainbow.png
+          python3 -m keybowctl diff compare \
+            diff_harness/fixtures/sample_emu_baseline.trace.json \
+            diff_harness/fixtures/sample_real_synthetic_fixture.trace.json >/dev/null
+          python3 -m keybowctl optical coverage >/dev/null
+
+  browser-e2e-integration:
+    name: Headless Chromium Browser E2E (Studio + Live Firmware Emulator)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install locked Node dependencies & build dist
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+
+      - name: Install Playwright Chromium browser
+        run: npx playwright install --with-deps chromium
+
+      - name: Run browser E2E integration tests against live bridge --emu
+        run: npm run test:e2e
+
+  public-hygiene-and-packaging:
+    name: Public Hygiene (prep-public) & Mac Kit Packaging
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout full history for metadata audit
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Shell syntax & prep-public hygiene check (secrets, paths, license, noreply metadata)
+        run: |
+          bash -n scripts/*.sh scripts/start-mac.command
+          bash scripts/prep-public-check.sh
+
+      - name: Verify portable macOS kit archive builds cleanly
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+          ./scripts/package-mac-kit.sh --skip-build
+          test -s release/keybow-wonder-studio-mac-kit.tar.gz
+          test -s release/keybow-wonder-studio-mac-kit.zip
