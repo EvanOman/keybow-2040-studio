@@ -1,0 +1,15 @@
+{
+  "id": "04_resilience_and_reconnect",
+  "schemaVersion": 1,
+  "kind": "resilience_and_reconnect",
+  "title": "Malformed JSON Recovery, 30-Frame Burst Backpressure & Reconnect Latency",
+  "description": "Tests protocol recovery after corrupt NDJSON input, verifies zero dropped final state after a 30-frame rapid burst using diag hash readback, and measures serial close/reopen reconnect recovery latency.",
+  "malformedLine": "{{{CORRUPT_DIFF_HARNESS_FRAME",
+  "recoveryPingId": 9001,
+  "burstFrameCount": 30,
+  "burstSeedFormula": "r=(i*7+k*13)%256, g=(i*11+k*17)%256, b=(i*19+k*5)%256",
+  "expectedBurstFinalHash": "2f4d1d95",
+  "burstPingId": 9002,
+  "reconnectPauseMs": 120,
+  "reconnectPingId": 9003
+}

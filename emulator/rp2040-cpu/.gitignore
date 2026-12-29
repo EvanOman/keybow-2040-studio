@@ -1,0 +1,6 @@
+node_modules/
+.uf2-cache/
+*.uf2
+*.elf
+*.bin
+report.json

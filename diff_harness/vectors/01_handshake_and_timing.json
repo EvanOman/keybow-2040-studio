@@ -1,0 +1,16 @@
+{
+  "id": "01_handshake_and_timing",
+  "schemaVersion": 1,
+  "kind": "handshake_and_timing",
+  "title": "Handshake Descriptor & Ping/Pong RTT + Jitter Profiling",
+  "description": "Verifies Keybow 2040 NDJSON hello descriptor fields and runs 20 deterministic ping/pong round-trip probes to characterize latency (min/p50/p95/max) and consecutive jitter.",
+  "expectedHello": {
+    "v": 1,
+    "board": "keybow2040",
+    "keys": 16,
+    "requiredCaps": ["rgb", "batch"]
+  },
+  "pingCount": 20,
+  "pingStartId": 100,
+  "pingIntervalMs": 10
+}

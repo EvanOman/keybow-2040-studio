@@ -1,0 +1,33 @@
+{
+  "id": "03_orientation_and_keys",
+  "schemaVersion": 1,
+  "kind": "orientation_and_keys",
+  "title": "Corner Orientation Alignment & Full 16-Key Press/Release Sweep",
+  "description": "Verifies the four physical corner switches (SW3, SW0, SW12, SW15) map uniquely to top-left rotations (0, 90, 180, 270 deg), then sweeps SW0..SW15 checking press/release edge ordering, bijective rotation alignment, and bounce anomalies.",
+  "cornerChecks": [
+    {
+      "hwIndex": 3,
+      "label": "SW3 (top-left with USB-C at TOP)",
+      "expectedTopLeftRotation": 0
+    },
+    {
+      "hwIndex": 0,
+      "label": "SW0 (bottom-left with USB-C at TOP; top-left at 90 deg)",
+      "expectedTopLeftRotation": 90
+    },
+    {
+      "hwIndex": 12,
+      "label": "SW12 (bottom-right with USB-C at TOP; top-left at 180 deg)",
+      "expectedTopLeftRotation": 180
+    },
+    {
+      "hwIndex": 15,
+      "label": "SW15 (top-right with USB-C at TOP; top-left at 270 deg)",
+      "expectedTopLeftRotation": 270
+    }
+  ],
+  "sweepOrder": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
+  "holdMs": 35,
+  "bounceWindowMs": 20,
+  "interactiveTimeoutS": 20.0
+}

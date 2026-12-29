@@ -1,0 +1,15 @@
+{
+  "name": "keybow-rp2040-cpu-emu",
+  "version": "1.0.0",
+  "private": true,
+  "description": "RP2040 ARM Cortex-M0+ CPU-level emulation harness and CircuitPython UF2 probe for Pimoroni Keybow 2040 using rp2040js",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/rp2040_cpu.test.mjs",
+    "probe": "node run-probe.mjs"
+  },
+  "dependencies": {
+    "rp2040js": "^1.4.4"
+  }
+}

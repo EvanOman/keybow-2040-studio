@@ -1,0 +1,187 @@
+{
+  "schemaVersion": 1,
+  "traceFormat": "keybow-diff-trace/v1",
+  "recordedAt": "2026-01-01T00:00:00+00:00",
+  "target": {
+    "kind": "emu",
+    "isSimulated": true,
+    "mode": "inproc-keybow-emu",
+    "label": "Sample Emulator Baseline Fixture",
+    "script": "firmware/keybow-studio-bridge/code.py",
+    "boot": "firmware/keybow-studio-bridge/boot.py",
+    "calibrationApplied": false
+  },
+  "verificationLayers": {
+    "commandAck": {
+      "status": "verified",
+      "detail": "Serial NDJSON hello/ping/led/frame/diag command replies observed over POSIX PTY."
+    },
+    "mcuStateReadback": {
+      "status": "verified",
+      "detail": "Firmware {'t':'diag'} reported deterministic 48-byte scaled RGB buffer FNV-1a hashes (opticalVerified=false).",
+      "diagSupported": true,
+      "claimsOpticalVerification": false
+    },
+    "emulatorRegisterDecode": {
+      "status": "verified",
+      "detail": "Decoded IS31FL3731 I2C PWM/Enable registers at 0x74 matched expected RGB frames.",
+      "i2cAddress": "0x74"
+    },
+    "observedOpticalBehavior": {
+      "status": "unmeasured",
+      "method": "none",
+      "opticalVerified": false,
+      "notes": "Simulated emulator run; no physical LED optical behavior exists or was measured."
+    }
+  },
+  "vectors": [
+    {
+      "id": "01_handshake_and_timing",
+      "kind": "handshake_and_timing",
+      "status": "pass",
+      "hello": {
+        "t": "hello",
+        "v": 1,
+        "board": "keybow2040",
+        "keys": 16,
+        "fw": "1.0.0",
+        "caps": ["rgb", "batch", "brightness", "anim", "diag"]
+      },
+      "helloRttMs": 1.42,
+      "helloErrors": [],
+      "pingCount": 20,
+      "missedPings": 0,
+      "rttStats": {
+        "count": 20,
+        "minMs": 0.91,
+        "meanMs": 1.35,
+        "p50Ms": 1.32,
+        "p95Ms": 2.1,
+        "maxMs": 2.34,
+        "jitterMs": 0.28,
+        "stdevMs": 0.31
+      },
+      "rttSamplesMs": [
+        1.2, 1.4, 1.1, 1.35, 1.5, 1.25, 1.3, 1.6, 1.15, 1.28,
+        1.45, 1.32, 1.22, 1.75, 1.05, 1.42, 0.91, 1.38, 2.1, 2.34
+      ],
+      "deviceMsMonotonic": true
+    },
+    {
+      "id": "02_led_protocol_and_readback",
+      "kind": "led_protocol_and_readback",
+      "status": "pass",
+      "diagSupported": true,
+      "emulatorDecodeVerified": true,
+      "opticalNote": "Firmware diag readback inspects the MCU's scaled 48-byte RGB buffer only; it does NOT verify physical LED illumination.",
+      "checkpoints": [
+        {
+          "name": "all_off_baseline",
+          "status": "pass",
+          "expected": { "bright": 100, "frameHash": "c655ff85", "opticalVerified": false },
+          "diag": { "t": "diag", "v": 1, "fw": "1.0.0", "bright": 100, "idle": "rainbow", "mask": 0, "frameHash": "c655ff85", "opticalVerified": false },
+          "emulatorDecode": { "decodedFrameHash": "c655ff85", "matchesExpected": true },
+          "errors": []
+        },
+        {
+          "name": "two_corner_leds",
+          "status": "pass",
+          "expected": { "bright": 100, "frameHash": "9f3e3e40", "opticalVerified": false },
+          "diag": { "t": "diag", "v": 1, "fw": "1.0.0", "bright": 100, "idle": "rainbow", "mask": 0, "frameHash": "9f3e3e40", "opticalVerified": false },
+          "emulatorDecode": { "decodedFrameHash": "9f3e3e40", "matchesExpected": true },
+          "errors": []
+        },
+        {
+          "name": "gradient_frame_100pct",
+          "status": "pass",
+          "expected": { "bright": 100, "frameHash": "4f799e15", "opticalVerified": false },
+          "diag": { "t": "diag", "v": 1, "fw": "1.0.0", "bright": 100, "idle": "rainbow", "mask": 0, "frameHash": "4f799e15", "opticalVerified": false },
+          "emulatorDecode": { "decodedFrameHash": "4f799e15", "matchesExpected": true },
+          "errors": []
+        },
+        {
+          "name": "gradient_frame_50pct_brightness",
+          "status": "pass",
+          "expected": { "bright": 50, "frameHash": "a24a1565", "opticalVerified": false },
+          "diag": { "t": "diag", "v": 1, "fw": "1.0.0", "bright": 50, "idle": "rainbow", "mask": 0, "frameHash": "a24a1565", "opticalVerified": false },
+          "emulatorDecode": { "decodedFrameHash": "a24a1565", "matchesExpected": true },
+          "errors": []
+        },
+        {
+          "name": "solid_all_100pct",
+          "status": "pass",
+          "expected": { "bright": 100, "frameHash": "57da7d05", "opticalVerified": false },
+          "diag": { "t": "diag", "v": 1, "fw": "1.0.0", "bright": 100, "idle": "rainbow", "mask": 0, "frameHash": "57da7d05", "opticalVerified": false },
+          "emulatorDecode": { "decodedFrameHash": "57da7d05", "matchesExpected": true },
+          "errors": []
+        },
+        {
+          "name": "idle_off_cleanup",
+          "status": "pass",
+          "expected": { "bright": 100, "idle": "off", "frameHash": "c655ff85", "opticalVerified": false },
+          "diag": { "t": "diag", "v": 1, "fw": "1.0.0", "bright": 100, "idle": "off", "mask": 0, "frameHash": "c655ff85", "opticalVerified": false },
+          "emulatorDecode": { "decodedFrameHash": "c655ff85", "matchesExpected": true },
+          "errors": []
+        }
+      ]
+    },
+    {
+      "id": "03_orientation_and_keys",
+      "kind": "orientation_and_keys",
+      "status": "pass",
+      "bijectiveRotationMathOk": true,
+      "cornersOk": true,
+      "sweepOk": true,
+      "totalBounceAnomalies": 0,
+      "cornerResults": [
+        { "expectedHwIndex": 3, "observedHwIndex": 3, "expectedTopLeftRotation": 0, "detectedTopLeftRotation": 0, "rotationMatch": true, "edgeOrderOk": true, "bounceAnomalies": 0, "eventCount": 2 },
+        { "expectedHwIndex": 0, "observedHwIndex": 0, "expectedTopLeftRotation": 90, "detectedTopLeftRotation": 90, "rotationMatch": true, "edgeOrderOk": true, "bounceAnomalies": 0, "eventCount": 2 },
+        { "expectedHwIndex": 12, "observedHwIndex": 12, "expectedTopLeftRotation": 180, "detectedTopLeftRotation": 180, "rotationMatch": true, "edgeOrderOk": true, "bounceAnomalies": 0, "eventCount": 2 },
+        { "expectedHwIndex": 15, "observedHwIndex": 15, "expectedTopLeftRotation": 270, "detectedTopLeftRotation": 270, "rotationMatch": true, "edgeOrderOk": true, "bounceAnomalies": 0, "eventCount": 2 }
+      ],
+      "sweepResults": [
+        { "expectedHwIndex": 0, "observedHwIndex": 0, "uiIndexRot0": 12, "edgeOrderOk": true, "bounceAnomalies": 0, "eventCount": 2 },
+        { "expectedHwIndex": 1, "observedHwIndex": 1, "uiIndexRot0": 8, "edgeOrderOk": true, "bounceAnomalies": 0, "eventCount": 2 },
+        { "expectedHwIndex": 2, "observedHwIndex": 2, "uiIndexRot0": 4, "edgeOrderOk": true, "bounceAnomalies": 0, "eventCount": 2 },
+        { "expectedHwIndex": 3, "observedHwIndex": 3, "uiIndexRot0": 0, "edgeOrderOk": true, "bounceAnomalies": 0, "eventCount": 2 },
+        { "expectedHwIndex": 4, "observedHwIndex": 4, "uiIndexRot0": 13, "edgeOrderOk": true, "bounceAnomalies": 0, "eventCount": 2 },
+        { "expectedHwIndex": 5, "observedHwIndex": 5, "uiIndexRot0": 9, "edgeOrderOk": true, "bounceAnomalies": 0, "eventCount": 2 },
+        { "expectedHwIndex": 6, "observedHwIndex": 6, "uiIndexRot0": 5, "edgeOrderOk": true, "bounceAnomalies": 0, "eventCount": 2 },
+        { "expectedHwIndex": 7, "observedHwIndex": 7, "uiIndexRot0": 1, "edgeOrderOk": true, "bounceAnomalies": 0, "eventCount": 2 },
+        { "expectedHwIndex": 8, "observedHwIndex": 8, "uiIndexRot0": 14, "edgeOrderOk": true, "bounceAnomalies": 0, "eventCount": 2 },
+        { "expectedHwIndex": 9, "observedHwIndex": 9, "uiIndexRot0": 10, "edgeOrderOk": true, "bounceAnomalies": 0, "eventCount": 2 },
+        { "expectedHwIndex": 10, "observedHwIndex": 10, "uiIndexRot0": 6, "edgeOrderOk": true, "bounceAnomalies": 0, "eventCount": 2 },
+        { "expectedHwIndex": 11, "observedHwIndex": 11, "uiIndexRot0": 2, "edgeOrderOk": true, "bounceAnomalies": 0, "eventCount": 2 },
+        { "expectedHwIndex": 12, "observedHwIndex": 12, "uiIndexRot0": 15, "edgeOrderOk": true, "bounceAnomalies": 0, "eventCount": 2 },
+        { "expectedHwIndex": 13, "observedHwIndex": 13, "uiIndexRot0": 11, "edgeOrderOk": true, "bounceAnomalies": 0, "eventCount": 2 },
+        { "expectedHwIndex": 14, "observedHwIndex": 14, "uiIndexRot0": 7, "edgeOrderOk": true, "bounceAnomalies": 0, "eventCount": 2 },
+        { "expectedHwIndex": 15, "observedHwIndex": 15, "uiIndexRot0": 3, "edgeOrderOk": true, "bounceAnomalies": 0, "eventCount": 2 }
+      ]
+    },
+    {
+      "id": "04_resilience_and_reconnect",
+      "kind": "resilience_and_reconnect",
+      "status": "pass",
+      "malformedRecovery": {
+        "receivedErr": true,
+        "errMsg": "invalid json",
+        "pingRecovered": true,
+        "ok": true
+      },
+      "burst": {
+        "framesSent": 30,
+        "sendDurationMs": 3.4,
+        "expectedFinalHash": "2f4d1d95",
+        "actualFinalHash": "2f4d1d95",
+        "droppedFrames": 0,
+        "pingAlive": true
+      },
+      "reconnect": {
+        "pauseMs": 120.0,
+        "reconnectMs": 42.5,
+        "ok": true,
+        "error": null
+      }
+    }
+  ]
+}

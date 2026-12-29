@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "description": "Default simulator-vs-real-board comparison tolerances for Pimoroni Keybow 2040 NDJSON protocol v1.",
+  "protocolParity": "exact",
+  "keyIndexParity": "exact",
+  "frameHashParity": "exact",
+  "rttP50DeltaMs": 15.0,
+  "rttP95DeltaMs": 35.0,
+  "jitterDeltaMs": 15.0,
+  "maxDroppedFrames": 0,
+  "reconnectMaxMs": 4000.0,
+  "warnRatio": 0.75
+}

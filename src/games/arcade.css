@@ -1,0 +1,231 @@
+/* Keybow Wonder Studio — Arcade Games Stage & Juice Animations */
+
+.arcade-root {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.arcade-hub-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 16px;
+}
+
+.arcade-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 20px;
+  border-radius: var(--radius-xl, 28px);
+  background: linear-gradient(155deg, rgba(44, 38, 86, 0.96), rgba(26, 22, 54, 0.98));
+  border: 2px solid rgba(255, 255, 255, 0.14);
+  box-shadow: var(--shadow-toy, 0 12px 32px rgba(6, 4, 18, 0.48));
+  color: var(--text-main, #f8f7ff);
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+  transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.arcade-card:hover,
+.arcade-card:focus-visible {
+  transform: translateY(-4px) scale(1.015);
+  border-color: var(--card-accent, #38e2c4);
+  box-shadow: 0 16px 36px rgba(6, 4, 18, 0.56), 0 0 0 3px rgba(255, 255, 255, 0.08);
+  outline: none;
+}
+
+.arcade-card:active {
+  transform: translateY(0) scale(0.985);
+}
+
+.arcade-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 18px;
+  border-radius: var(--radius-xl, 28px);
+  background: linear-gradient(160deg, rgba(34, 29, 70, 0.96), rgba(20, 17, 44, 0.98));
+  border: 2px solid rgba(255, 255, 255, 0.14);
+  box-shadow: var(--shadow-toy, 0 12px 32px rgba(6, 4, 18, 0.48));
+  overflow: hidden;
+}
+
+.arcade-stage-wobble {
+  animation: arcade-wobble 340ms cubic-bezier(0.36, 0.07, 0.19, 0.97);
+}
+
+.arcade-stage-pop {
+  animation: arcade-pop 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.arcade-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.arcade-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 22px;
+  min-height: 48px;
+  border-radius: 999px;
+  border: 2px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.08);
+  color: #f8f7ff;
+  font-weight: 800;
+  font-size: 16px;
+  cursor: pointer;
+  transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), background 140ms ease, box-shadow 140ms ease;
+}
+
+.arcade-btn:hover,
+.arcade-btn:focus-visible {
+  transform: translateY(-2px) scale(1.03);
+  background: rgba(255, 255, 255, 0.15);
+  outline: none;
+}
+
+.arcade-btn:active {
+  transform: scale(0.96);
+}
+
+.arcade-btn-primary {
+  background: linear-gradient(135deg, #38e2c4, #49e67c);
+  color: #101022;
+  border-color: rgba(255, 255, 255, 0.5);
+  box-shadow: 0 8px 24px rgba(56, 226, 196, 0.35);
+  font-size: 20px;
+  padding: 14px 32px;
+  min-height: 58px;
+}
+
+.arcade-btn-primary:hover,
+.arcade-btn-primary:focus-visible {
+  background: linear-gradient(135deg, #5cf0d6, #6ef298);
+  box-shadow: 0 12px 28px rgba(56, 226, 196, 0.48);
+}
+
+.arcade-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  font-weight: 800;
+  font-size: 15px;
+}
+
+.arcade-grid-4x4 {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  width: 100%;
+  max-width: 380px;
+  margin: 0 auto;
+}
+
+.arcade-tile {
+  position: relative;
+  aspect-ratio: 1;
+  border-radius: 18px;
+  border: 2px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.06);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 4px;
+  transition: transform 120ms cubic-bezier(0.22, 1, 0.36, 1), background 120ms ease, box-shadow 120ms ease, border-color 120ms ease;
+}
+
+.arcade-tile:active {
+  transform: scale(0.92);
+}
+
+.arcade-float-pop {
+  position: absolute;
+  pointer-events: none;
+  font-weight: 900;
+  font-size: 22px;
+  text-shadow: 0 3px 10px rgba(0, 0, 0, 0.65);
+  animation: arcade-float-up 680ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  z-index: 20;
+}
+
+.arcade-pulse {
+  animation: arcade-pulse 950ms ease-in-out infinite;
+}
+
+.arcade-bounce {
+  animation: arcade-bounce 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.arcade-rocket-launch {
+  animation: arcade-rocket-blastoff 1650ms cubic-bezier(0.2, 0.05, 0.35, 1) forwards;
+}
+
+.arcade-ring-burst {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  border: 4px solid currentColor;
+  pointer-events: none;
+  animation: arcade-ring-burst 420ms ease-out forwards;
+}
+
+@keyframes arcade-wobble {
+  0%, 100% { transform: translateX(0) rotate(0deg); }
+  20% { transform: translateX(-8px) rotate(-1.2deg); }
+  45% { transform: translateX(7px) rotate(1.1deg); }
+  70% { transform: translateX(-5px) rotate(-0.7deg); }
+  88% { transform: translateX(3px) rotate(0.4deg); }
+}
+
+@keyframes arcade-pop {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.03); }
+  100% { transform: scale(1); }
+}
+
+@keyframes arcade-float-up {
+  0% { opacity: 1; transform: translate(-50%, 0) scale(0.75); }
+  35% { opacity: 1; transform: translate(-50%, -20px) scale(1.18); }
+  100% { opacity: 0; transform: translate(-50%, -56px) scale(0.95); }
+}
+
+@keyframes arcade-pulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.08); opacity: 0.88; }
+}
+
+@keyframes arcade-bounce {
+  0% { transform: translateY(0) scale(1, 1); }
+  25% { transform: translateY(-16px) scale(0.9, 1.14); }
+  55% { transform: translateY(2px) scale(1.12, 0.88); }
+  80% { transform: translateY(-5px) scale(0.98, 1.03); }
+  100% { transform: translateY(0) scale(1, 1); }
+}
+
+@keyframes arcade-rocket-blastoff {
+  0% { transform: translateY(0) scale(1); }
+  18% { transform: translateY(6px) scale(1.04, 0.94); }
+  100% { transform: translateY(-240px) scale(0.78); opacity: 0.95; }
+}
+
+@keyframes arcade-ring-burst {
+  0% { transform: scale(0.7); opacity: 0.95; }
+  100% { transform: scale(1.42); opacity: 0; }
+}

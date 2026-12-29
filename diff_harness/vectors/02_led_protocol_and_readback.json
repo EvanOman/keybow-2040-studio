@@ -1,0 +1,83 @@
+{
+  "id": "02_led_protocol_and_readback",
+  "schemaVersion": 1,
+  "kind": "led_protocol_and_readback",
+  "title": "LED Commands, Brightness Scaling, Idle Mode & Firmware Diag Readback",
+  "description": "Exercises led, all, frame (96-hex), bright, and idle commands and checks deterministic FNV-1a 32-bit MCU buffer hashes via {\"t\":\"diag\"}. Verifies diag reports opticalVerified=false so MCU state readback is never conflated with observed optical LED output.",
+  "opticalNote": "Firmware diag readback inspects the MCU's scaled 48-byte RGB buffer only; it does NOT verify physical LED illumination.",
+  "checkpoints": [
+    {
+      "name": "all_off_baseline",
+      "commands": [
+        { "t": "bright", "v": 100 },
+        { "t": "all", "r": 0, "g": 0, "b": 0 }
+      ],
+      "expectDiag": {
+        "bright": 100,
+        "frameHash": "c655ff85",
+        "opticalVerified": false
+      }
+    },
+    {
+      "name": "two_corner_leds",
+      "commands": [
+        { "t": "led", "k": 3, "r": 255, "g": 64, "b": 32 },
+        { "t": "led", "k": 12, "r": 16, "g": 128, "b": 240 }
+      ],
+      "expectDiag": {
+        "bright": 100,
+        "frameHash": "9f3e3e40",
+        "opticalVerified": false
+      }
+    },
+    {
+      "name": "gradient_frame_100pct",
+      "commands": [
+        {
+          "t": "frame",
+          "hex": "00F00010E02520D04A30C06F40B09450A0B96090DE70800380702890604DA05072B04097C030BCD020E1E01006F0002B"
+        }
+      ],
+      "expectDiag": {
+        "bright": 100,
+        "frameHash": "4f799e15",
+        "opticalVerified": false
+      }
+    },
+    {
+      "name": "gradient_frame_50pct_brightness",
+      "commands": [
+        { "t": "bright", "v": 50 }
+      ],
+      "expectDiag": {
+        "bright": 50,
+        "frameHash": "a24a1565",
+        "opticalVerified": false
+      }
+    },
+    {
+      "name": "solid_all_100pct",
+      "commands": [
+        { "t": "bright", "v": 100 },
+        { "t": "all", "r": 12, "g": 34, "b": 56 }
+      ],
+      "expectDiag": {
+        "bright": 100,
+        "frameHash": "57da7d05",
+        "opticalVerified": false
+      }
+    },
+    {
+      "name": "idle_off_cleanup",
+      "commands": [
+        { "t": "idle", "mode": "off" }
+      ],
+      "expectDiag": {
+        "bright": 100,
+        "idle": "off",
+        "frameHash": "c655ff85",
+        "opticalVerified": false
+      }
+    }
+  ]
+}
