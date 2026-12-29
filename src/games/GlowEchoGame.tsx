@@ -1,7 +1,14 @@
+import { GamePicture } from './GamePicture';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Eye, Hand, Heart, Play, RotateCcw, Trophy } from 'lucide-react';
+import { Eye, Hand, Heart, Play, RotateCcw, Trophy, X } from 'lucide-react';
 import type { MiniGameProps } from '../shared/gameTypes';
-import { hslToRgb, makeBlankFrame, rgbToCss, safeLoadStorage, safeSaveStorage } from '../shared/types';
+import {
+  hslToRgb,
+  makeBlankFrame,
+  rgbToCss,
+  safeLoadStorage,
+  safeSaveStorage,
+} from '../shared/types';
 import {
   appendEchoStep,
   type EchoRecord,
@@ -14,49 +21,6 @@ const MAX_HEARTS = 3;
 
 function fireflyRgb(idx: number) {
   return hslToRgb((idx * 22.5 + 10) % 360, 0.95, 0.56);
-}
-
-function FireflySvg({ lit, color }: { lit: boolean; color: string }) {
-  return (
-    <svg viewBox="0 0 64 64" width="84%" height="84%" aria-hidden="true">
-      {/* Wings */}
-      <ellipse
-        cx="21"
-        cy="26"
-        rx="12"
-        ry="7"
-        transform="rotate(-24 21 26)"
-        fill={lit ? '#ffffff' : 'rgba(255,255,255,0.28)'}
-        opacity={lit ? 0.9 : 0.45}
-      />
-      <ellipse
-        cx="43"
-        cy="26"
-        rx="12"
-        ry="7"
-        transform="rotate(24 43 26)"
-        fill={lit ? '#ffffff' : 'rgba(255,255,255,0.28)'}
-        opacity={lit ? 0.9 : 0.45}
-      />
-      {/* Glowing Tail */}
-      <circle
-        cx="32"
-        cy="43"
-        r={lit ? 14 : 9}
-        fill={color}
-        opacity={lit ? 1 : 0.38}
-      />
-      {/* Cute Head */}
-      <circle cx="32" cy="24" r="9" fill="#231f44" stroke={color} strokeWidth="2.5" />
-      <circle cx="29" cy="23" r="2.2" fill="#ffffff" />
-      <circle cx="35" cy="23" r="2.2" fill="#ffffff" />
-      {lit && (
-        <text x="45" y="18" fontSize="16">
-          🎵
-        </text>
-      )}
-    </svg>
-  );
 }
 
 type EchoPhase = 'idle' | 'watching' | 'copying' | 'replaying' | 'celebrating' | 'gameover';
@@ -118,30 +82,41 @@ export function GlowEchoGame({ runtime }: MiniGameProps) {
 
       runtime.setMascot(
         'thinking',
-        isRetry ? 'Let’s watch again together! 👀' : `Watch ${seq.length} firefl${seq.length === 1 ? 'y' : 'ies'}! 👀`,
+        isRetry
+          ? 'Let’s watch again together! 👀'
+          : `Watch ${seq.length} firefl${seq.length === 1 ? 'y' : 'ies'}! 👀`,
       );
 
       const stepMs = Math.max(460, 740 - seq.length * 24);
       const litMs = Math.round(stepMs * 0.65);
 
       seq.forEach((keyIdx, i) => {
-        schedule(() => {
-          setActiveKey(keyIdx);
-          lightSingleKey(keyIdx);
-          runtime.sound.playNote(keyIdx, 'marimba');
-        }, 380 + i * stepMs);
+        schedule(
+          () => {
+            setActiveKey(keyIdx);
+            lightSingleKey(keyIdx);
+            runtime.sound.playNote(keyIdx, 'marimba');
+          },
+          380 + i * stepMs,
+        );
 
-        schedule(() => {
-          setActiveKey(null);
-          lightSingleKey(null);
-        }, 380 + i * stepMs + litMs);
+        schedule(
+          () => {
+            setActiveKey(null);
+            lightSingleKey(null);
+          },
+          380 + i * stepMs + litMs,
+        );
       });
 
-      schedule(() => {
-        phaseRef.current = 'copying';
-        setPhase('copying');
-        runtime.setMascot('excited', 'Your turn! Copy the glow! 👆');
-      }, 420 + seq.length * stepMs);
+      schedule(
+        () => {
+          phaseRef.current = 'copying';
+          setPhase('copying');
+          runtime.setMascot('excited', 'Your turn! Copy the glow! 👆');
+        },
+        420 + seq.length * stepMs,
+      );
     },
     [clearTimers, lightSingleKey, runtime, schedule],
   );
@@ -282,142 +257,99 @@ export function GlowEchoGame({ runtime }: MiniGameProps) {
 
   const isWatchPhase = phase === 'watching' || phase === 'replaying';
   const isCopyPhase = phase === 'copying';
-
   return (
     <div
-      key={`echo-${wobbleTick}`}
-      className={`arcade-stage ${wobbleTick > 0 && wrongKey !== null ? 'arcade-stage-wobble' : ''}`}
-      style={{
-        background:
-          'radial-gradient(circle at 50% 18%, rgba(88, 66, 198, 0.35), rgba(14, 13, 36, 0.97) 70%)',
-      }}
+      key={wobbleTick}
+      className={`arcade-stage echo ${wrongKey !== null ? 'arcade-stage-wobble' : ''}`}
     >
-      {/* Top Bar: Clear Turn Badge + Mercy Hearts + Trophy */}
       <div className="arcade-header">
         <div
-          className={`arcade-pill ${isWatchPhase || isCopyPhase ? 'arcade-pulse' : ''}`}
-          style={{
-            fontSize: 18,
-            background: isWatchPhase
-              ? 'rgba(157, 123, 255, 0.28)'
-              : isCopyPhase
-                ? 'rgba(73, 230, 124, 0.26)'
-                : 'rgba(255, 255, 255, 0.08)',
-            borderColor: isWatchPhase
-              ? '#9d7bff'
-              : isCopyPhase
-                ? '#49e67c'
-                : 'rgba(255, 255, 255, 0.16)',
-            color: isWatchPhase ? '#d9ccff' : isCopyPhase ? '#7dffaa' : '#f8f7ff',
-          }}
+          className="arcade-pill"
+          style={{ background: isWatchPhase ? '#ffcf34' : isCopyPhase ? '#65efaa' : undefined }}
         >
           {isWatchPhase ? (
             <>
-              <Eye size={20} />
-              <span>👀 Watch!</span>
+              <Eye />
+              Watch!
             </>
           ) : isCopyPhase ? (
             <>
-              <Hand size={20} />
-              <span>👆 Copy!</span>
+              <Hand />
+              Copy!
             </>
           ) : phase === 'celebrating' ? (
-            <span>✨ Yay!</span>
+            'Yay!'
+          ) : phase === 'gameover' ? (
+            `Reached Round ${sequence.length}!`
           ) : (
-            <span>🎵 Glow-Echo</span>
+            <>
+              <Eye />→<Hand />
+            </>
           )}
         </div>
-
-        <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
-          {/* 3 Mercy Hearts */}
+        <div className="game-row">
           <div className="arcade-pill" aria-label={`${hearts} hearts left`}>
             {Array.from({ length: MAX_HEARTS }, (_, i) => (
-              <Heart
-                key={i}
-                size={18}
-                fill={i < hearts ? '#ff5ca8' : 'transparent'}
-                stroke={i < hearts ? '#ff5ca8' : 'rgba(255,255,255,0.28)'}
-              />
+              <Heart key={i} size={20} fill={i < hearts ? '#ff544d' : 'none'} />
             ))}
           </div>
-
-          <div className="arcade-pill" style={{ color: '#ffd24c' }}>
-            <Trophy size={16} />
-            <span>{record.bestRound}</span>
+          <div className="arcade-pill">
+            <Trophy fill="#ffcf34" />
+            {record.bestRound}
           </div>
         </div>
       </div>
-
-      {/* Sequence Progress Dots */}
-      {sequence.length > 0 && (
-        <div style={{ display: 'flex', gap: 8, justifyContent: 'center', flexWrap: 'wrap' }}>
-          {sequence.map((keyIdx, i) => {
-            const done = i < inputIndex;
-            const color = rgbToCss(fireflyRgb(keyIdx));
-            return (
-              <div
-                key={i}
-                style={{
-                  width: 18,
-                  height: 18,
-                  borderRadius: '50%',
-                  background: done ? color : 'rgba(255,255,255,0.14)',
-                  border: `2px solid ${done ? '#ffffff' : 'rgba(255,255,255,0.28)'}`,
-                  boxShadow: done ? `0 0 12px ${color}` : 'none',
-                  transition: 'all 180ms ease',
-                }}
-              />
-            );
-          })}
-        </div>
-      )}
-
-      {/* 4x4 Musical Firefly Choir */}
+      <div className="game-row echo-sequence">
+        {sequence.map((key, i) => (
+          <span
+            key={i}
+            style={{ background: i < inputIndex ? rgbToCss(fireflyRgb(key)) : undefined }}
+          />
+        ))}
+      </div>
       <div className="arcade-grid-4x4" aria-label="Glow-Echo Musical Fireflies">
         {Array.from({ length: 16 }, (_, idx) => {
-          const isLit = activeKey === idx;
-          const isWrong = wrongKey === idx;
+          const lit =
+            activeKey === idx ||
+            phase === 'celebrating' ||
+            (phase === 'idle' && [2, 4, 11, 13].includes(idx));
+          const wrong = wrongKey === idx;
           const color = rgbToCss(fireflyRgb(idx));
-
           return (
             <button
               key={idx}
               type="button"
-              className={`arcade-tile ${isLit ? 'arcade-bounce' : ''}`}
-              onClick={() => handlePress(idx)}
-              style={{
-                background: isLit
-                  ? `radial-gradient(circle, ${color} 0%, rgba(25,20,58,0.85) 90%)`
-                  : isWrong
-                    ? 'rgba(255, 85, 102, 0.5)'
-                    : 'rgba(255, 255, 255, 0.05)',
-                borderColor: isLit
-                  ? '#ffffff'
-                  : isWrong
-                    ? '#ff5566'
-                    : 'rgba(255, 255, 255, 0.14)',
-                boxShadow: isLit ? `0 0 28px ${color}` : 'none',
-              }}
+              className="arcade-tile"
               aria-label={`Firefly ${idx + 1}`}
+              onClick={() => handlePress(idx)}
+              style={{ background: wrong ? '#ff674d' : lit ? color : undefined }}
             >
-              <FireflySvg lit={isLit} color={color} />
-              {isLit && <span className="arcade-ring-burst" style={{ color }} />}
+              {wrong ? (
+                <X strokeWidth={4} />
+              ) : (
+                <span className={lit ? 'arcade-bounce' : ''}>
+                  <GamePicture id="glow-echo" lit={lit} />
+                </span>
+              )}
+              {activeKey === idx && <span className="arcade-ring-burst" />}
             </button>
           );
         })}
       </div>
-
-      {/* Start / Replay CTA */}
       {(phase === 'idle' || phase === 'gameover') && (
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
-          {phase === 'gameover' && (
-            <div className="arcade-pill" style={{ fontSize: 18, color: '#38e2c4' }}>
-              <span>🎵 Reached Round {sequence.length}!</span>
-            </div>
-          )}
+        <div className="game-row">
           <button type="button" className="arcade-btn arcade-btn-primary" onClick={startGame}>
-            {phase === 'gameover' ? <RotateCcw size={20} /> : <Play size={22} fill="currentColor" />}
-            <span>{phase === 'gameover' ? 'Play Again!' : 'Play!'}</span>
+            {phase === 'idle' ? (
+              <>
+                <Play fill="currentColor" />
+                Play!
+              </>
+            ) : (
+              <>
+                <RotateCcw />
+                Play Again!
+              </>
+            )}
           </button>
         </div>
       )}

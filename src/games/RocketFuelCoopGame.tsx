@@ -1,5 +1,6 @@
+import { GamePicture } from './GamePicture';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Play, RotateCcw, Sparkles, Trophy, Users } from 'lucide-react';
+import { Fuel, Gem, Heart, Play, RotateCcw, Sparkles, Timer, Trophy } from 'lucide-react';
 import type { MiniGameProps } from '../shared/gameTypes';
 import { makeBlankFrame, safeLoadStorage, safeSaveStorage } from '../shared/types';
 import {
@@ -14,93 +15,6 @@ import {
 } from './gameLogic';
 
 const MISSION_SECONDS = 45;
-
-function RocketStageSvg({
-  fuel,
-  launched,
-  boosting,
-}: {
-  fuel: number;
-  launched: boolean;
-  boosting: boolean;
-}) {
-  const flameScale = launched ? 1.5 : boosting ? 1.25 : fuel > 0 ? 0.65 + (fuel / 100) * 0.45 : 0.2;
-
-  return (
-    <svg
-      viewBox="0 0 220 260"
-      style={{ width: '100%', maxWidth: 220, height: 'auto', overflow: 'visible' }}
-      aria-label="Cartoon Rocket on Launchpad"
-    >
-      {/* Twinkling Starfield */}
-      {[
-        [24, 30, 3],
-        [188, 42, 3.5],
-        [52, 74, 2.2],
-        [168, 96, 2.5],
-        [34, 140, 2],
-        [192, 160, 2.8],
-      ].map(([cx, cy, r], i) => (
-        <circle
-          key={i}
-          cx={cx}
-          cy={cy}
-          r={r}
-          fill={i % 2 === 0 ? '#ffd24c' : '#38e2c4'}
-          opacity={launched ? 1 : 0.65}
-        />
-      ))}
-
-      {/* Launchpad Base */}
-      <rect x="44" y="230" width="132" height="14" rx="7" fill="#3a3372" />
-      <rect x="64" y="218" width="92" height="14" rx="6" fill="#524899" />
-
-      {/* Rocket Group */}
-      <g className={launched ? 'arcade-rocket-launch' : boosting ? 'arcade-bounce' : ''}>
-        {/* Thruster Flame */}
-        <g transform={`translate(110, 198) scale(${flameScale})`}>
-          <path
-            d="M -18 0 Q 0 46 18 0 Z"
-            fill={launched ? '#ff6240' : '#ff9b42'}
-            opacity="0.92"
-          />
-          <path d="M -10 0 Q 0 30 10 0 Z" fill="#fff275" />
-        </g>
-
-        {/* Left & Right Fins */}
-        <path d="M 78 160 L 52 198 L 80 192 Z" fill="#ff5ca8" />
-        <path d="M 142 160 L 168 198 L 140 192 Z" fill="#ff5ca8" />
-
-        {/* Rocket Body */}
-        <path
-          d="M 110 42 C 138 72 146 122 142 188 L 78 188 C 74 122 82 72 110 42 Z"
-          fill="#f8f7ff"
-          stroke="#9d7bff"
-          strokeWidth="4"
-        />
-
-        {/* Nose Cone */}
-        <path d="M 110 42 C 126 58 134 76 136 90 L 84 90 C 86 76 94 58 110 42 Z" fill="#ff5ca8" />
-
-        {/* Porthole Window */}
-        <circle cx="110" cy="126" r="20" fill="#231f44" stroke="#38e2c4" strokeWidth="5" />
-        {/* Happy Cute Astronaut Eyes */}
-        <circle cx="104" cy="124" r="3" fill="#ffffff" />
-        <circle cx="116" cy="124" r="3" fill="#ffffff" />
-        <path
-          d="M 103 132 Q 110 138 117 132"
-          fill="none"
-          stroke="#38e2c4"
-          strokeWidth="2.8"
-          strokeLinecap="round"
-        />
-
-        {/* Thruster Nozzle */}
-        <rect x="92" y="188" width="36" height="12" rx="4" fill="#4f487a" />
-      </g>
-    </svg>
-  );
-}
 
 export function RocketFuelCoopGame({ runtime }: MiniGameProps) {
   const [phase, setPhase] = useState<'idle' | 'playing' | 'launched' | 'timeout'>('idle');
@@ -193,7 +107,7 @@ export function RocketFuelCoopGame({ runtime }: MiniGameProps) {
         runtime.setMascot('cheering', 'TEAMWORK SUPER-CHARGE! +20%! 💜');
       } else {
         runtime.sound.play('pop', Math.floor(nextFuel / 10));
-        setBannerText(`⚡ Fuel ${nextFuel}%!`);
+        setBannerText(`+${amount}%!`);
         runtime.setMascot('happy', `Rocket fuel ${nextFuel}%! 🚀`);
       }
 
@@ -217,7 +131,7 @@ export function RocketFuelCoopGame({ runtime }: MiniGameProps) {
     setFuel(0);
     setTimeLeft(MISSION_SECONDS);
     setPhase('playing');
-    setBannerText('💎 Collect Crystals & 💜 Tandem Pairs!');
+    setBannerText('Tap a gem or both hearts!');
     spawnNextTargets(0);
 
     runtime.sound.play('countdown', 3);
@@ -271,7 +185,7 @@ export function RocketFuelCoopGame({ runtime }: MiniGameProps) {
             // One half held/tapped — encourage partner!
             setHeldTandem([uiIndex]);
             runtime.sound.play('bell', 4);
-            setBannerText('💜 Hold! Press the other purple key!');
+            setBannerText('Hold! Tap the other heart!');
             runtime.setMascot('excited', 'Hold it! Partner press the other purple key! 🤝');
           }
           return;
@@ -333,156 +247,110 @@ export function RocketFuelCoopGame({ runtime }: MiniGameProps) {
       runtime.clearKeys();
     };
   }, [clearTimers, runtime]);
-
   return (
-    <div
-      className="arcade-stage"
-      style={{
-        background:
-          'radial-gradient(circle at 50% 15%, rgba(124, 72, 238, 0.34), rgba(14, 12, 34, 0.98) 72%)',
-      }}
-    >
-      {/* Header */}
+    <div className="arcade-stage spaceport">
       <div className="arcade-header">
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          <div className="arcade-pill" style={{ color: '#38e2c4', borderColor: '#38e2c466' }}>
-            <span>💎 +10%</span>
-          </div>
-          <div className="arcade-pill" style={{ color: '#d79bff', borderColor: '#c76bff88' }}>
-            <Users size={16} />
-            <span>💜×2 = +20%</span>
-          </div>
+        <div className="game-row">
+          <span className="arcade-pill">
+            <Gem fill="#4fdfb4" /> +{FUEL_SINGLE_GAIN}%
+          </span>
+          <span className="arcade-pill">
+            <Heart fill="#c676fe" /> ×2 +{FUEL_TANDEM_GAIN}%
+          </span>
         </div>
-
-        <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
-          <div
+        <div className="game-row">
+          <span
             className="arcade-pill"
-            style={{ color: timeLeft <= 10 ? '#ff5566' : '#f8f7ff', fontSize: 17 }}
+            style={{ background: timeLeft <= 10 ? '#ff8166' : undefined }}
           >
-            <span>⏱️ {timeLeft}s</span>
-          </div>
-          <div className="arcade-pill" style={{ color: '#ffd24c' }}>
-            <Trophy size={16} />
-            <span>🚀 {record.launches}</span>
-          </div>
+            <Timer />
+            {timeLeft}s
+          </span>
+          <span className="arcade-pill">
+            <Trophy fill="#ffcf34" />
+            {record.launches}
+          </span>
         </div>
       </div>
-
-      {/* Main Co-op Stage: Rocket + Vertical Fuel Gauge + 4x4 Pad */}
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
-          alignItems: 'center',
-          gap: 20,
-        }}
-      >
-        {/* Rocket + Liquid Fuel Gauge */}
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 18 }}>
-          {/* Vertical Fuel Tube */}
-          <div
-            style={{
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              gap: 6,
-            }}
-          >
-            <span style={{ fontWeight: 900, fontSize: 16, color: '#38e2c4' }}>{fuel}%</span>
-            <div
-              style={{
-                width: 34,
-                height: 196,
-                borderRadius: 999,
-                background: 'rgba(255,255,255,0.1)',
-                border: '2px solid rgba(255,255,255,0.22)',
-                padding: 4,
-                display: 'flex',
-                flexDirection: 'column',
-                justifyContent: 'flex-end',
-                overflow: 'hidden',
-              }}
-              aria-label={`Rocket fuel ${fuel}%`}
-            >
-              <div
-                style={{
-                  width: '100%',
-                  height: `${fuel}%`,
-                  borderRadius: 999,
-                  background: 'linear-gradient(180deg, #ff5ca8, #ffd24c, #38e2c4)',
-                  boxShadow: '0 0 18px rgba(56, 226, 196, 0.7)',
-                  transition: 'height 260ms cubic-bezier(0.22, 1, 0.36, 1)',
-                }}
+      <div className="game-split">
+        <div className="game-instrument">
+          <div className="launchpad">
+            <div className="game-meter" aria-label={`Rocket fuel ${fuel}%`}>
+              <div style={{ height: `${fuel}%` }} />
+              <Fuel />
+            </div>
+            <div className={`rocket ${phase === 'launched' ? 'arcade-rocket-launch' : ''}`}>
+              <GamePicture
+                id="rocket-fuel-coop"
+                flame={boosting || phase === 'launched' ? 1 : 0.2 + fuel * 0.006}
               />
             </div>
-            <span style={{ fontSize: 18 }}>⛽</span>
           </div>
-
-          <RocketStageSvg fuel={fuel} launched={phase === 'launched'} boosting={boosting} />
-        </div>
-
-        {/* 4x4 Energy Cell Grid */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 12, alignItems: 'center' }}>
-          <div className="arcade-pill" style={{ fontSize: 15, color: '#f8f7ff' }}>
+          <div className="game-row">
+            <span className="arcade-pill">
+              <Fuel size={18} /> {fuel}%
+            </span>
             <span>{bannerText}</span>
           </div>
-
-          <div className="arcade-grid-4x4" aria-label="Rocket Fuel 4x4 Grid">
-            {Array.from({ length: 16 }, (_, idx) => {
-              const isFuel = phase === 'playing' && fuelKeys.includes(idx);
-              const isTandem =
-                phase === 'playing' &&
-                tandemPair !== null &&
-                (tandemPair[0] === idx || tandemPair[1] === idx);
-              const isHeld = heldTandem.includes(idx);
-
-              return (
-                <button
-                  key={idx}
-                  type="button"
-                  className={`arcade-tile ${isFuel || isTandem ? 'arcade-pulse' : ''}`}
-                  onPointerDown={() => handleKeyChange(idx, true)}
-                  onPointerUp={() => handleKeyChange(idx, false)}
-                  style={{
-                    background: isFuel
-                      ? 'radial-gradient(circle, #5ef5d8 0%, #1d8a78 90%)'
-                      : isTandem
-                        ? isHeld
-                          ? 'radial-gradient(circle, #ffffff 0%, #c85bff 80%)'
-                          : 'radial-gradient(circle, #d27aff 0%, #6828b8 90%)'
-                        : 'rgba(255, 255, 255, 0.05)',
-                    borderColor: isFuel
-                      ? '#5ef5d8'
-                      : isTandem
-                        ? '#f0b8ff'
-                        : 'rgba(255, 255, 255, 0.14)',
-                    boxShadow: isFuel
-                      ? '0 0 22px rgba(56, 226, 196, 0.65)'
-                      : isTandem
-                        ? '0 0 26px rgba(204, 92, 255, 0.78)'
-                        : 'none',
-                  }}
-                  aria-label={`Energy Pad ${idx + 1}`}
-                >
-                  {isFuel && <span style={{ fontSize: 28 }}>💎</span>}
-                  {isTandem && (
-                    <span style={{ fontSize: 26, display: 'inline-flex', alignItems: 'center' }}>
-                      {isHeld ? <Sparkles size={28} color="#131126" /> : '💜'}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
+        </div>
+        <div className="arcade-grid-4x4" aria-label="Rocket Fuel 4x4 Grid">
+          {Array.from({ length: 16 }, (_, idx) => {
+            const crystal =
+              phase === 'playing'
+                ? fuelKeys.includes(idx)
+                : phase === 'idle' && [5, 10].includes(idx);
+            const tandem =
+              phase === 'playing'
+                ? tandemPair?.includes(idx)
+                : phase === 'idle' && [6, 9].includes(idx);
+            const held = heldTandem.includes(idx);
+            return (
+              <button
+                type="button"
+                key={idx}
+                className="arcade-tile"
+                aria-label={`Energy Pad ${idx + 1}`}
+                onPointerDown={(e) => {
+                  e.currentTarget.setPointerCapture(e.pointerId);
+                  handleKeyChange(idx, true);
+                }}
+                onLostPointerCapture={() => handleKeyChange(idx, false)}
+                onClick={(e) => {
+                  if (e.detail === 0) {
+                    handleKeyChange(idx, true);
+                    handleKeyChange(idx, false);
+                  }
+                }}
+                style={{
+                  background: crystal
+                    ? '#58e4b0'
+                    : tandem
+                      ? held
+                        ? '#fffdf1'
+                        : '#d28cff'
+                      : undefined,
+                }}
+              >
+                {crystal && <Gem fill="#fffdf1" className="arcade-pulse" />}
+                {tandem &&
+                  (held ? <Sparkles /> : <Heart fill="#fffdf1" className="arcade-pulse" />)}
+              </button>
+            );
+          })}
         </div>
       </div>
-
-      {/* Start / Replay CTA */}
       {phase !== 'playing' && (
-        <div style={{ display: 'flex', justifyContent: 'center' }}>
+        <div className="game-row">
           <button type="button" className="arcade-btn arcade-btn-primary" onClick={startGame}>
-            {phase === 'idle' ? <Play size={22} fill="currentColor" /> : <RotateCcw size={20} />}
-            <span>{phase === 'idle' ? 'Launch Mission!' : 'Launch Again!'}</span>
+            {phase === 'idle' ? (
+              <>
+                <Play fill="currentColor" /> Launch Mission!
+              </>
+            ) : (
+              <>
+                <RotateCcw /> Launch Again!
+              </>
+            )}
           </button>
         </div>
       )}

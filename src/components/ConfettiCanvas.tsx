@@ -20,9 +20,9 @@ interface Particle {
 
 const COLORS = [
   '#38e2c4',
-  '#ff5ca8',
+  '#ff6249',
   '#ffd24c',
-  '#9d7bff',
+  '#3988ea',
   '#49e67c',
   '#5cc8ff',
   '#ff8a4c',

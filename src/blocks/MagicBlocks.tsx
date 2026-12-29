@@ -1,5 +1,22 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Bot,
+  CircleHelp,
+  Dice5,
+  Drum,
+  Grid2X2,
+  Hand,
+  Hourglass,
+  Lightbulb,
+  Moon,
+  PartyPopper,
+  Repeat2,
+  Rocket,
+  Sun,
+  Timer,
+  Tornado,
+  Volume2,
+  Zap,
   ArrowDown,
   ArrowUp,
   Check,
@@ -96,11 +113,22 @@ const STORAGE_KEY_PROGRAM = 'keybow_magic_blocks_program_v1';
 interface PaletteItemDef {
   id: string;
   label: string;
-  icon: string;
+  icon: React.ReactNode;
   category: PaletteCategory;
   isHat?: boolean;
   createHat?: () => HatBlock;
   createNode?: () => BlockNode;
+}
+
+function Rainbow() {
+  return (
+    <svg viewBox="0 0 32 28" width="28" height="24" fill="none" stroke="currentColor" aria-hidden="true">
+      <path d="M1 23a15 15 0 0 1 30 0H21a5 5 0 0 0-10 0Z" strokeWidth="2" fill="#ff725b" />
+      <path d="M5 23a11 11 0 0 1 22 0" stroke="#ffdf40" strokeWidth="3" />
+      <path d="M8 23a8 8 0 0 1 16 0" stroke="#2bd093" strokeWidth="3" />
+      <path d="M1 23h10m10 0h10" strokeWidth="2" />
+    </svg>
+  );
 }
 
 const PALETTE_ITEMS: readonly PaletteItemDef[] = [
@@ -108,7 +136,7 @@ const PALETTE_ITEMS: readonly PaletteItemDef[] = [
   {
     id: 'hat_when_key',
     label: 'When Key Pressed',
-    icon: '🔘',
+    icon: <Hand fill="white" />,
     category: 'events',
     isHat: true,
     createHat: () => ({ id: makeBlockId('hat'), kind: 'when_key', keyIndex: 0 }),
@@ -116,7 +144,7 @@ const PALETTE_ITEMS: readonly PaletteItemDef[] = [
   {
     id: 'hat_when_any',
     label: 'When Any Key',
-    icon: '🌟',
+    icon: <Grid2X2 fill="white" />,
     category: 'events',
     isHat: true,
     createHat: () => ({ id: makeBlockId('hat'), kind: 'when_any_key' }),
@@ -124,7 +152,7 @@ const PALETTE_ITEMS: readonly PaletteItemDef[] = [
   {
     id: 'hat_when_start',
     label: 'When ▶ Run Starts',
-    icon: '🚀',
+    icon: <Rocket fill="white" />,
     category: 'events',
     isHat: true,
     createHat: () => ({ id: makeBlockId('hat'), kind: 'when_start' }),
@@ -132,7 +160,7 @@ const PALETTE_ITEMS: readonly PaletteItemDef[] = [
   {
     id: 'hat_every_tick',
     label: 'Every Beat',
-    icon: '⏱️',
+    icon: <Timer fill="white" />,
     category: 'events',
     isHat: true,
     createHat: () => ({ id: makeBlockId('hat'), kind: 'every_tick', intervalMs: 500 }),
@@ -142,7 +170,7 @@ const PALETTE_ITEMS: readonly PaletteItemDef[] = [
   {
     id: 'act_light_key',
     label: 'Light Key',
-    icon: '💡',
+    icon: <Lightbulb fill="#ffdf40" />,
     category: 'lights',
     createNode: () => ({
       id: makeBlockId('blk'),
@@ -154,35 +182,35 @@ const PALETTE_ITEMS: readonly PaletteItemDef[] = [
   {
     id: 'act_light_all',
     label: 'Light All Keys',
-    icon: '✨',
+    icon: <Sun fill="#ffdf40" />,
     category: 'lights',
     createNode: () => ({ id: makeBlockId('blk'), kind: 'light_all', color: [255, 92, 168] }),
   },
   {
     id: 'act_random_key',
     label: 'Random Glow Key',
-    icon: '🎲',
+    icon: <Dice5 fill="white" />,
     category: 'lights',
     createNode: () => ({ id: makeBlockId('blk'), kind: 'random_key_light', color: 'random' }),
   },
   {
     id: 'act_rainbow',
     label: 'Rainbow Wave',
-    icon: '🌈',
+    icon: <Rainbow />,
     category: 'lights',
     createNode: () => ({ id: makeBlockId('blk'), kind: 'rainbow_wave', durationMs: 700 }),
   },
   {
     id: 'act_sparkle',
     label: 'Sparkle Burst',
-    icon: '🎆',
+    icon: <Sparkles fill="white" />,
     category: 'lights',
     createNode: () => ({ id: makeBlockId('blk'), kind: 'sparkle_burst', count: 6 }),
   },
   {
     id: 'act_clear',
     label: 'Lights Off',
-    icon: '🌙',
+    icon: <Moon fill="white" />,
     category: 'lights',
     createNode: () => ({ id: makeBlockId('blk'), kind: 'clear_all' }),
   },
@@ -191,35 +219,35 @@ const PALETTE_ITEMS: readonly PaletteItemDef[] = [
   {
     id: 'act_sound_boing',
     label: 'Play Boing',
-    icon: '🌀',
+    icon: <Tornado />,
     category: 'sounds',
     createNode: () => ({ id: makeBlockId('blk'), kind: 'play_sound', cue: 'boing' }),
   },
   {
     id: 'act_sound_frog',
     label: 'Play Frog',
-    icon: '🐸',
+    icon: <span aria-hidden="true">🐸</span>,
     category: 'sounds',
     createNode: () => ({ id: makeBlockId('blk'), kind: 'play_sound', cue: 'frog' }),
   },
   {
     id: 'act_sound_laser',
     label: 'Play Laser',
-    icon: '⚡',
+    icon: <Zap fill="white" />,
     category: 'sounds',
     createNode: () => ({ id: makeBlockId('blk'), kind: 'play_sound', cue: 'laser' }),
   },
   {
     id: 'act_sound_drum',
     label: 'Play Drum',
-    icon: '🥁',
+    icon: <Drum fill="white" />,
     category: 'sounds',
     createNode: () => ({ id: makeBlockId('blk'), kind: 'play_sound', cue: 'drum-kick' }),
   },
   {
     id: 'act_sound_cheer',
     label: 'Play Cheer',
-    icon: '🎉',
+    icon: <PartyPopper fill="white" />,
     category: 'sounds',
     createNode: () => ({ id: makeBlockId('blk'), kind: 'play_sound', cue: 'cheer' }),
   },
@@ -228,21 +256,21 @@ const PALETTE_ITEMS: readonly PaletteItemDef[] = [
   {
     id: 'act_confetti',
     label: 'Confetti Party!',
-    icon: '🎊',
+    icon: <PartyPopper fill="white" />,
     category: 'fun',
     createNode: () => ({ id: makeBlockId('blk'), kind: 'confetti' }),
   },
   {
     id: 'act_mascot',
     label: 'Beep Mood',
-    icon: '🤖',
+    icon: <Bot fill="white" />,
     category: 'fun',
     createNode: () => ({ id: makeBlockId('blk'), kind: 'mascot_react', mood: 'cheering' }),
   },
   {
     id: 'act_score_up',
     label: 'Star +1',
-    icon: '⭐',
+    icon: <Star fill="#ffdf40" />,
     category: 'fun',
     createNode: () => ({ id: makeBlockId('blk'), kind: 'change_score', delta: 1 }),
   },
@@ -251,32 +279,32 @@ const PALETTE_ITEMS: readonly PaletteItemDef[] = [
   {
     id: 'act_wait',
     label: 'Wait',
-    icon: '⏳',
+    icon: <Hourglass fill="white" />,
     category: 'control',
     createNode: () => ({ id: makeBlockId('blk'), kind: 'wait', ms: 500 }),
   },
   {
     id: 'act_repeat',
     label: 'Repeat Loop',
-    icon: '🔁',
+    icon: <Repeat2 />,
     category: 'control',
     createNode: () => ({ id: makeBlockId('blk'), kind: 'repeat', times: 3, children: [] }),
   },
   {
     id: 'act_if_key',
     label: 'If Key Held',
-    icon: '❓',
+    icon: <CircleHelp fill="white" />,
     category: 'control',
     createNode: () => ({ id: makeBlockId('blk'), kind: 'if_key_pressed', keyIndex: 1, children: [] }),
   },
 ];
 
-const CATEGORY_META: readonly { id: PaletteCategory; icon: string; label: string; color: string }[] = [
-  { id: 'lights', icon: '💡', label: 'Lights', color: '#955eff' },
-  { id: 'sounds', icon: '🔊', label: 'Sound', color: '#f551a0' },
-  { id: 'fun', icon: '🎉', label: 'Fun', color: '#1ec9b3' },
-  { id: 'control', icon: '🔁', label: 'Logic', color: '#f7872c' },
-  { id: 'events', icon: '⚡', label: 'When', color: '#f5b82e' },
+const CATEGORY_META: readonly { id: PaletteCategory; icon: React.ReactNode; label: string }[] = [
+  { id: 'lights', icon: <Lightbulb fill="#ffdf40" />, label: 'Lights' },
+  { id: 'sounds', icon: <Volume2 fill="white" />, label: 'Sound' },
+  { id: 'fun', icon: <PartyPopper fill="white" />, label: 'Fun' },
+  { id: 'control', icon: <Repeat2 />, label: 'Logic' },
+  { id: 'events', icon: <Zap fill="white" />, label: 'When' },
 ];
 
 function blockCategoryClass(kind: BlockNode['kind']): string {
@@ -301,21 +329,6 @@ function blockCategoryClass(kind: BlockNode['kind']): string {
   }
 }
 
-function paletteBgStyle(category: PaletteCategory): React.CSSProperties {
-  switch (category) {
-    case 'events':
-      return { background: 'linear-gradient(135deg, #f5b82e 0%, #d98c10 100%)', color: '#1f1404' };
-    case 'lights':
-      return { background: 'linear-gradient(135deg, #955eff 0%, #6f35e8 100%)' };
-    case 'sounds':
-      return { background: 'linear-gradient(135deg, #f551a0 0%, #cc2d7e 100%)' };
-    case 'fun':
-      return { background: 'linear-gradient(135deg, #1ec9b3 0%, #0d9688 100%)', color: '#06211e' };
-    case 'control':
-      return { background: 'linear-gradient(135deg, #f7872c 0%, #d95d12 100%)' };
-  }
-}
-
 function programUsesScore(program: BlockProgram): boolean {
   const walk = (nodes: readonly BlockNode[]): boolean => {
     for (const n of nodes) {
@@ -327,10 +340,7 @@ function programUsesScore(program: BlockProgram): boolean {
   return program.rules.some((r) => walk(r.body));
 }
 
-function mapNodesRecursive(
-  nodes: readonly BlockNode[],
-  fn: (n: BlockNode) => BlockNode,
-): BlockNode[] {
+function mapNodesRecursive(nodes: readonly BlockNode[], fn: (n: BlockNode) => BlockNode): BlockNode[] {
   return nodes.map((n) => {
     const mapped = fn(n);
     if (mapped.kind === 'repeat') {
@@ -442,14 +452,17 @@ export function MagicBlocks({
     ruleId: program.rules[0]?.id ?? 'rule_starter_1',
   }));
   const [picker, setPicker] = useState<ActivePicker | null>(null);
+  const pickerDialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    if (picker) pickerDialog.current?.showModal();
+  }, [picker]);
+
   const [copiedCode, setCopiedCode] = useState(false);
   const [jsonInput, setJsonInput] = useState('');
   const [jsonFeedback, setJsonFeedback] = useState<{ ok: boolean; msg: string } | null>(null);
 
   const dragPayloadRef = useRef<
-    | { kind: 'palette'; itemId: string }
-    | { kind: 'reorder'; ruleId: string; nodeId: string }
-    | null
+    { kind: 'palette'; itemId: string } | { kind: 'reorder'; ruleId: string; nodeId: string } | null
   >(null);
 
   const callbacksRef = useRef({
@@ -635,7 +648,7 @@ export function MagicBlocks({
   };
 
   const pythonCode = useMemo(() => exportProgramToCircuitPython(program), [program]);
-  const showScore = score > 0 || useMemo(() => programUsesScore(program), [program]);
+  const showScore = useMemo(() => programUsesScore(program), [program]) || score > 0;
 
   const handleCopyPython = async () => {
     try {
@@ -711,7 +724,7 @@ export function MagicBlocks({
           title="Move Up"
           onClick={() => moveNode(ruleId, node.id, -1)}
         >
-          <ArrowUp size={14} />
+          <ArrowUp size={18} />
         </button>
         <button
           type="button"
@@ -720,7 +733,7 @@ export function MagicBlocks({
           title="Move Down"
           onClick={() => moveNode(ruleId, node.id, 1)}
         >
-          <ArrowDown size={14} />
+          <ArrowDown size={18} />
         </button>
         <button
           type="button"
@@ -729,7 +742,7 @@ export function MagicBlocks({
           title="Remove"
           onClick={() => deleteNode(ruleId, node.id)}
         >
-          <Trash2 size={14} />
+          <Trash2 size={18} />
         </button>
       </span>
     );
@@ -753,15 +766,15 @@ export function MagicBlocks({
           <div className={`mb-block mb-block-action ${catCls}${isActive ? ' mb-block-active' : ''}`}>
             {node.kind === 'repeat' ? (
               <>
-                <span>🔁 Repeat</span>
+                <span>
+                  <Repeat2 /> Repeat
+                </span>
                 <button
                   type="button"
                   className="mb-chip"
                   onClick={() =>
                     updateNode(ruleId, node.id, (n) =>
-                      n.kind === 'repeat'
-                        ? { ...n, times: n.times >= 8 ? 2 : n.times + 1 }
-                        : n,
+                      n.kind === 'repeat' ? { ...n, times: n.times >= 8 ? 2 : n.times + 1 } : n,
                     )
                   }
                 >
@@ -770,7 +783,9 @@ export function MagicBlocks({
               </>
             ) : (
               <>
-                <span>❓ If</span>
+                <span>
+                  <CircleHelp fill="white" /> If
+                </span>
                 <button
                   type="button"
                   className="mb-chip"
@@ -822,12 +837,13 @@ export function MagicBlocks({
               type="button"
               className="mb-drop-hint"
               data-targeted={isTargeted ? 'true' : 'false'}
-              onClick={() =>
-                setInsertTarget({ kind: 'container', ruleId, containerId: node.id })
-              }
+              onClick={(e) => {
+                e.stopPropagation();
+                setInsertTarget({ kind: 'container', ruleId, containerId: node.id });
+              }}
             >
-              <Plus size={14} />
-              <span>{isTargeted ? 'Tap any block on left to snap inside!' : 'Snap inside here'}</span>
+              <Plus size={18} />
+              <span>{isTargeted ? 'Pick a block' : 'Add inside'}</span>
             </button>
           </div>
           <div className="mb-cblock-foot" />
@@ -847,7 +863,9 @@ export function MagicBlocks({
       >
         {node.kind === 'light_key' && (
           <>
-            <span>💡 Light</span>
+            <span>
+              <Lightbulb fill="#ffdf40" /> Light
+            </span>
             <button
               type="button"
               className="mb-chip"
@@ -892,7 +910,9 @@ export function MagicBlocks({
 
         {node.kind === 'light_all' && (
           <>
-            <span>✨ Light All</span>
+            <span>
+              <Sun fill="#ffdf40" /> Light All
+            </span>
             <button
               type="button"
               className="mb-chip"
@@ -919,7 +939,9 @@ export function MagicBlocks({
 
         {node.kind === 'random_key_light' && (
           <>
-            <span>🎲 Light Random Key</span>
+            <span>
+              <Dice5 fill="white" /> Light Random Key
+            </span>
             <button
               type="button"
               className="mb-chip"
@@ -936,7 +958,9 @@ export function MagicBlocks({
               }
             >
               {node.color === 'random' ? (
-                <span>🌈 Random</span>
+                <span>
+                  <Rainbow /> Random
+                </span>
               ) : (
                 <span className="mb-color-dot" style={{ background: rgbToCss(node.color) }} />
               )}
@@ -946,7 +970,9 @@ export function MagicBlocks({
 
         {node.kind === 'rainbow_wave' && (
           <>
-            <span>🌈 Rainbow Wave</span>
+            <span>
+              <Rainbow /> Rainbow Wave
+            </span>
             <button
               type="button"
               className="mb-chip"
@@ -965,15 +991,15 @@ export function MagicBlocks({
 
         {node.kind === 'sparkle_burst' && (
           <>
-            <span>🎆 Sparkle Burst</span>
+            <span>
+              <Sparkles fill="white" /> Sparkle Burst
+            </span>
             <button
               type="button"
               className="mb-chip"
               onClick={() =>
                 updateNode(ruleId, node.id, (n) =>
-                  n.kind === 'sparkle_burst'
-                    ? { ...n, count: n.count >= 12 ? 4 : n.count + 2 }
-                    : n,
+                  n.kind === 'sparkle_burst' ? { ...n, count: n.count >= 12 ? 4 : n.count + 2 } : n,
                 )
               }
             >
@@ -982,67 +1008,83 @@ export function MagicBlocks({
           </>
         )}
 
-        {node.kind === 'clear_all' && <span>🌙 Turn All Lights Off</span>}
+        {node.kind === 'clear_all' && (
+          <span>
+            <Moon fill="white" /> Turn All Lights Off
+          </span>
+        )}
 
-        {node.kind === 'play_sound' && (() => {
-          const opt = BLOCK_SOUND_OPTIONS.find((s) => s.cue === node.cue) ?? BLOCK_SOUND_OPTIONS[0]!;
-          return (
-            <>
-              <span>🔊 Play</span>
-              <button
-                type="button"
-                className="mb-chip"
-                onClick={() =>
-                  setPicker({
-                    kind: 'sound',
-                    current: node.cue,
-                    onPick: (cue) => {
-                      sound.play(cue);
-                      updateNode(ruleId, node.id, (n) =>
-                        n.kind === 'play_sound' ? { ...n, cue } : n,
-                      );
-                    },
-                  })
-                }
-              >
-                <span>{opt.icon}</span>
-                <span>{opt.label}</span>
-              </button>
-            </>
-          );
-        })()}
+        {node.kind === 'play_sound' &&
+          (() => {
+            const opt = BLOCK_SOUND_OPTIONS.find((s) => s.cue === node.cue) ?? BLOCK_SOUND_OPTIONS[0]!;
+            return (
+              <>
+                <span>
+                  <Volume2 fill="white" /> Play
+                </span>
+                <button
+                  type="button"
+                  className="mb-chip"
+                  onClick={() =>
+                    setPicker({
+                      kind: 'sound',
+                      current: node.cue,
+                      onPick: (cue) => {
+                        sound.play(cue);
+                        updateNode(ruleId, node.id, (n) =>
+                          n.kind === 'play_sound' ? { ...n, cue } : n,
+                        );
+                      },
+                    })
+                  }
+                >
+                  {opt.cue === 'boing' ? <Tornado size={18} /> : <span>{opt.icon}</span>}
+                  <span>{opt.label}</span>
+                </button>
+              </>
+            );
+          })()}
 
-        {node.kind === 'mascot_react' && (() => {
-          const opt = BLOCK_MOOD_OPTIONS.find((m) => m.mood === node.mood) ?? BLOCK_MOOD_OPTIONS[0]!;
-          return (
-            <>
-              <span>🤖 Beep Feels</span>
-              <button
-                type="button"
-                className="mb-chip"
-                onClick={() =>
-                  setPicker({
-                    kind: 'mood',
-                    current: node.mood,
-                    onPick: (mood) =>
-                      updateNode(ruleId, node.id, (n) =>
-                        n.kind === 'mascot_react' ? { ...n, mood } : n,
-                      ),
-                  })
-                }
-              >
-                <span>{opt.icon}</span>
-                <span>{opt.label}</span>
-              </button>
-            </>
-          );
-        })()}
+        {node.kind === 'mascot_react' &&
+          (() => {
+            const opt = BLOCK_MOOD_OPTIONS.find((m) => m.mood === node.mood) ?? BLOCK_MOOD_OPTIONS[0]!;
+            return (
+              <>
+                <span>
+                  <Bot fill="white" /> Beep Feels
+                </span>
+                <button
+                  type="button"
+                  className="mb-chip"
+                  onClick={() =>
+                    setPicker({
+                      kind: 'mood',
+                      current: node.mood,
+                      onPick: (mood) =>
+                        updateNode(ruleId, node.id, (n) =>
+                          n.kind === 'mascot_react' ? { ...n, mood } : n,
+                        ),
+                    })
+                  }
+                >
+                  <span>{opt.icon}</span>
+                  <span>{opt.label}</span>
+                </button>
+              </>
+            );
+          })()}
 
-        {node.kind === 'confetti' && <span>🎊 Shoot Confetti!</span>}
+        {node.kind === 'confetti' && (
+          <span>
+            <PartyPopper fill="white" /> Shoot Confetti!
+          </span>
+        )}
 
         {node.kind === 'wait' && (
           <>
-            <span>⏳ Wait</span>
+            <span>
+              <Hourglass fill="white" /> Wait
+            </span>
             <button
               type="button"
               className="mb-chip"
@@ -1061,7 +1103,9 @@ export function MagicBlocks({
 
         {node.kind === 'change_score' && (
           <>
-            <span>⭐ Stars</span>
+            <span>
+              <Star fill="#ffdf40" /> Stars
+            </span>
             <button
               type="button"
               className="mb-chip"
@@ -1086,7 +1130,7 @@ export function MagicBlocks({
   const visiblePalette = PALETTE_ITEMS.filter((item) => item.category === category);
 
   return (
-    <div className="mb-root">
+    <div className="mb-root" data-running={isRunning}>
       {/* Clean Top Bar: Primary ▶ RUN button + Live Star Score + Progressive-Disclosure Icons */}
       <div className="mb-toolbar">
         <div className="mb-toolbar-left">
@@ -1096,13 +1140,17 @@ export function MagicBlocks({
             data-running={isRunning ? 'true' : 'false'}
             onClick={handleToggleRun}
           >
-            {isRunning ? <Square size={20} fill="currentColor" /> : <Play size={20} fill="currentColor" />}
+            {isRunning ? (
+              <Square size={20} fill="currentColor" />
+            ) : (
+              <Play size={20} fill="currentColor" />
+            )}
             <span>{isRunning ? 'STOP' : 'RUN'}</span>
           </button>
 
           {showScore && (
             <div className="mb-score-badge" aria-live="polite">
-              <Star size={18} fill="#ffd24c" color="#ffd24c" />
+              <Star size={18} fill="#ffd24c" />
               <span>{score}</span>
             </div>
           )}
@@ -1111,26 +1159,32 @@ export function MagicBlocks({
         <div className="mb-toolbar-right">
           <button
             type="button"
+            aria-label="Recipes"
+            title="Recipes"
             className="mb-tool-btn"
             data-active={drawer === 'recipes' ? 'true' : 'false'}
             onClick={() => setDrawer((d) => (d === 'recipes' ? 'none' : 'recipes'))}
           >
-            <Sparkles size={16} color="#ffd24c" />
+            <Sparkles size={16} />
             <span>Recipes</span>
           </button>
 
           <button
             type="button"
+            aria-label="Python"
+            title="Python"
             className="mb-tool-btn"
             data-active={drawer === 'python' ? 'true' : 'false'}
             onClick={() => setDrawer((d) => (d === 'python' ? 'none' : 'python'))}
           >
-            <Code2 size={16} color="#38e2c4" />
+            <Code2 size={16} />
             <span>Python</span>
           </button>
 
           <button
             type="button"
+            aria-label="Save / Load"
+            title="Save / Load"
             className="mb-tool-btn"
             data-active={drawer === 'json' ? 'true' : 'false'}
             onClick={() => {
@@ -1139,7 +1193,7 @@ export function MagicBlocks({
               setDrawer((d) => (d === 'json' ? 'none' : 'json'));
             }}
           >
-            <FileJson size={16} color="#ff5ca8" />
+            <FileJson size={16} />
             <span>Save / Load</span>
           </button>
         </div>
@@ -1150,10 +1204,15 @@ export function MagicBlocks({
         <div className="mb-drawer">
           <div className="mb-drawer-head">
             <span className="mb-drawer-title">
-              <Sparkles size={18} color="#ffd24c" />
+              <Sparkles size={18} />
               <span>Magic Recipes</span>
             </span>
-            <button type="button" className="mb-icon-mini" onClick={() => setDrawer('none')} aria-label="Close Recipes">
+            <button
+              type="button"
+              className="mb-icon-mini"
+              onClick={() => setDrawer('none')}
+              aria-label="Close Recipes"
+            >
               <X size={16} />
             </button>
           </div>
@@ -1163,7 +1222,7 @@ export function MagicBlocks({
               className="mb-recipe-card"
               onClick={() => handleLoadRecipe(createStarterProgram())}
             >
-              <RotateCcw size={24} color="#38e2c4" />
+              <RotateCcw size={24} />
               <span>Simple Starter</span>
             </button>
             {MAGIC_RECIPES.map((recipe) => (
@@ -1185,12 +1244,12 @@ export function MagicBlocks({
         <div className="mb-drawer">
           <div className="mb-drawer-head">
             <span className="mb-drawer-title">
-              <Code2 size={18} color="#38e2c4" />
+              <Code2 size={18} />
               <span>Keybow 2040 CircuitPython (code.py)</span>
             </span>
             <div style={{ display: 'flex', gap: 8 }}>
               <button type="button" className="mb-tool-btn" onClick={handleCopyPython}>
-                {copiedCode ? <Check size={15} color="#49e67c" /> : <Copy size={15} />}
+                {copiedCode ? <Check size={15} /> : <Copy size={15} />}
                 <span>{copiedCode ? 'Copied!' : 'Copy'}</span>
               </button>
               <button
@@ -1201,7 +1260,12 @@ export function MagicBlocks({
                 <Download size={15} />
                 <span>Download</span>
               </button>
-              <button type="button" className="mb-icon-mini" onClick={() => setDrawer('none')} aria-label="Close Python">
+              <button
+                type="button"
+                className="mb-icon-mini"
+                onClick={() => setDrawer('none')}
+                aria-label="Close Python"
+              >
                 <X size={16} />
               </button>
             </div>
@@ -1216,7 +1280,7 @@ export function MagicBlocks({
         <div className="mb-drawer">
           <div className="mb-drawer-head">
             <span className="mb-drawer-title">
-              <FileJson size={18} color="#ff5ca8" />
+              <FileJson size={18} />
               <span>Export / Import Program JSON</span>
             </span>
             <div style={{ display: 'flex', gap: 8 }}>
@@ -1234,7 +1298,12 @@ export function MagicBlocks({
                 <Download size={15} />
                 <span>Download JSON</span>
               </button>
-              <button type="button" className="mb-icon-mini" onClick={() => setDrawer('none')} aria-label="Close JSON">
+              <button
+                type="button"
+                className="mb-icon-mini"
+                onClick={() => setDrawer('none')}
+                aria-label="Close JSON"
+              >
                 <X size={16} />
               </button>
             </div>
@@ -1254,7 +1323,7 @@ export function MagicBlocks({
                 style={{
                   fontWeight: 800,
                   fontSize: 13,
-                  color: jsonFeedback.ok ? '#49e67c' : '#ff6b81',
+                  color: jsonFeedback.ok ? '#08683d' : '#ac231b',
                 }}
               >
                 {jsonFeedback.msg}
@@ -1275,15 +1344,15 @@ export function MagicBlocks({
                 type="button"
                 role="tab"
                 aria-selected={category === cat.id}
-                className="mb-cat-tab"
+                className={`mb-cat-tab mb-block-${cat.id}`}
+                aria-label={cat.label}
                 data-active={category === cat.id ? 'true' : 'false'}
-                style={category === cat.id ? { borderColor: cat.color } : undefined}
                 onClick={() => {
                   setCategory(cat.id);
                   sound.play('tap');
                 }}
               >
-                <span style={{ fontSize: 18 }}>{cat.icon}</span>
+                {cat.icon}
                 <span>{cat.label}</span>
               </button>
             ))}
@@ -1294,8 +1363,7 @@ export function MagicBlocks({
               <button
                 key={item.id}
                 type="button"
-                className="mb-palette-item"
-                style={paletteBgStyle(item.category)}
+                className={`mb-palette-item mb-block-${item.category}`}
                 draggable
                 onDragStart={(ev) => {
                   dragPayloadRef.current = { kind: 'palette', itemId: item.id };
@@ -1303,10 +1371,8 @@ export function MagicBlocks({
                 }}
                 onClick={() => addFromPalette(item)}
               >
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-                  <span style={{ fontSize: 18 }}>{item.icon}</span>
-                  <span>{item.label}</span>
-                </span>
+                {item.icon}
+                <span>{item.label}</span>
                 <span className="mb-palette-plus" aria-hidden="true">
                   <Plus size={15} />
                 </span>
@@ -1346,7 +1412,9 @@ export function MagicBlocks({
                 <div className={`mb-block mb-block-hat${hatActive ? ' mb-block-active' : ''}`}>
                   {rule.hat.kind === 'when_key' && (
                     <>
-                      <span>⚡ When</span>
+                      <span>
+                        <Zap fill="white" /> When
+                      </span>
                       <button
                         type="button"
                         className="mb-chip"
@@ -1373,13 +1441,23 @@ export function MagicBlocks({
                     </>
                   )}
 
-                  {rule.hat.kind === 'when_any_key' && <span>🌟 When Any Key Pressed</span>}
+                  {rule.hat.kind === 'when_any_key' && (
+                    <span>
+                      <Grid2X2 fill="white" /> When Any Key Pressed
+                    </span>
+                  )}
 
-                  {rule.hat.kind === 'when_start' && <span>🚀 When ▶ Run Clicked</span>}
+                  {rule.hat.kind === 'when_start' && (
+                    <span>
+                      <Rocket fill="white" /> When ▶ Run Clicked
+                    </span>
+                  )}
 
                   {rule.hat.kind === 'every_tick' && (
                     <>
-                      <span>⏱️ Every</span>
+                      <span>
+                        <Timer fill="white" /> Every
+                      </span>
                       <button
                         type="button"
                         className="mb-chip"
@@ -1414,7 +1492,7 @@ export function MagicBlocks({
                           deleteRule(rule.id);
                         }}
                       >
-                        <Trash2 size={14} />
+                        <Trash2 size={18} />
                       </button>
                     </span>
                   )}
@@ -1424,10 +1502,15 @@ export function MagicBlocks({
                 {rule.body.map((node) => renderBlockNode(rule.id, node))}
 
                 {rule.body.length === 0 && (
-                  <div className="mb-drop-hint" data-targeted={isSelected ? 'true' : 'false'}>
-                    <Plus size={15} />
-                    <span>Tap any block on the left to snap it here!</span>
-                  </div>
+                  <button
+                    type="button"
+                    className="mb-drop-hint"
+                    data-targeted={isSelected}
+                    onClick={() => setInsertTarget({ kind: 'rule', ruleId: rule.id })}
+                  >
+                    <Plus size={18} />
+                    <span>{isSelected ? 'Pick a block' : 'Add here'}</span>
+                  </button>
                 )}
               </div>
             );
@@ -1437,13 +1520,22 @@ export function MagicBlocks({
 
       {/* Visual Pickers (4x4 Key Picker, Big Color Dots, Sounds, Mascot Moods) */}
       {picker && (
-        <div
-          className="mb-popover-backdrop"
-          role="dialog"
-          aria-modal="true"
+        <dialog
+          ref={pickerDialog}
+          aria-label={`Choose a ${picker.kind}`}
+          className="mb-popover"
+          onCancel={() => setPicker(null)}
           onClick={() => setPicker(null)}
         >
           <div className="mb-popover-card" onClick={(e) => e.stopPropagation()}>
+            <button
+              type="button"
+              className="mb-icon-mini"
+              onClick={() => setPicker(null)}
+              aria-label="Close picker"
+            >
+              <X size={20} />
+            </button>
             {picker.kind === 'key' && (
               <>
                 <div style={{ fontWeight: 900, fontSize: 16 }}>Tap a Keybow Button!</div>
@@ -1453,6 +1545,7 @@ export function MagicBlocks({
                       key={idx}
                       type="button"
                       className="mb-picker-key"
+                      aria-pressed={picker.current === idx}
                       data-selected={picker.current === idx ? 'true' : 'false'}
                       onClick={() => {
                         picker.onPick(idx);
@@ -1475,7 +1568,8 @@ export function MagicBlocks({
                       setPicker(null);
                     }}
                   >
-                    <span>✨ Whichever Key Was Pressed</span>
+                    <Hand fill="white" />
+                    <span>Whichever Key Was Pressed</span>
                   </button>
                 )}
               </>
@@ -1491,6 +1585,9 @@ export function MagicBlocks({
                       type="button"
                       aria-label={c.name}
                       className="mb-picker-swatch"
+                      aria-pressed={
+                        picker.current !== 'random' && rgbToCss(picker.current) === rgbToCss(c.rgb)
+                      }
                       style={{ background: rgbToCss(c.rgb) }}
                       onClick={() => {
                         picker.onPick(c.rgb);
@@ -1510,7 +1607,8 @@ export function MagicBlocks({
                       setPicker(null);
                     }}
                   >
-                    <span>🌈 Random Rainbow Color</span>
+                    <Rainbow />
+                    <span>Random Rainbow Color</span>
                   </button>
                 )}
               </>
@@ -1523,6 +1621,7 @@ export function MagicBlocks({
                   {BLOCK_SOUND_OPTIONS.map((opt) => (
                     <button
                       key={opt.cue}
+                      aria-pressed={picker.current === opt.cue}
                       type="button"
                       className="mb-picker-opt"
                       onClick={() => {
@@ -1545,6 +1644,7 @@ export function MagicBlocks({
                   {BLOCK_MOOD_OPTIONS.map((opt) => (
                     <button
                       key={opt.mood}
+                      aria-pressed={picker.current === opt.mood}
                       type="button"
                       className="mb-picker-opt"
                       onClick={() => {
@@ -1561,7 +1661,7 @@ export function MagicBlocks({
               </>
             )}
           </div>
-        </div>
+        </dialog>
       )}
     </div>
   );

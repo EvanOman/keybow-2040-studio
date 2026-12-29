@@ -1,5 +1,16 @@
+import { GamePicture } from './GamePicture';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { RotateCcw, Sparkles, Trophy } from 'lucide-react';
+import {
+  Flame,
+  PawPrint,
+  RotateCcw,
+  Snowflake,
+  Sparkles,
+  Sprout,
+  Sun,
+  Trophy,
+  Waves,
+} from 'lucide-react';
 import type { MiniGameProps } from '../shared/gameTypes';
 import { makeBlankFrame, safeLoadStorage, safeSaveStorage } from '../shared/types';
 import {
@@ -9,49 +20,6 @@ import {
   isCritterRecord,
   STORAGE_KEYS,
 } from './gameLogic';
-
-function PuppyCritterSvg({ peekLevel }: { peekLevel: number }) {
-  // peekLevel 0..100 moves cute puppy higher out of the bush!
-  const yOffset = Math.round(36 - (peekLevel / 100) * 34);
-  return (
-    <svg viewBox="0 0 96 96" width="92" height="92" aria-label="Peeking Puppy Critter">
-      {/* Peeking Puppy */}
-      <g
-        transform={`translate(0, ${yOffset})`}
-        style={{ transition: 'transform 260ms cubic-bezier(0.22, 1, 0.36, 1)' }}
-      >
-        {/* Floppy Ears */}
-        <ellipse cx="22" cy="40" rx="11" ry="18" transform="rotate(14 22 40)" fill="#ff9f43" />
-        <ellipse cx="74" cy="40" rx="11" ry="18" transform="rotate(-14 74 40)" fill="#ff9f43" />
-        {/* Head */}
-        <circle cx="48" cy="42" r="24" fill="#ffd275" />
-        {/* Cute Spot */}
-        <circle cx="38" cy="36" r="8" fill="#ff9f43" opacity="0.55" />
-        {/* Sparkly Eyes */}
-        <circle cx="38" cy="38" r="4.5" fill="#131126" />
-        <circle cx="58" cy="38" r="4.5" fill="#131126" />
-        <circle cx="39.5" cy="36.5" r="1.5" fill="#ffffff" />
-        <circle cx="59.5" cy="36.5" r="1.5" fill="#ffffff" />
-        {/* Nose & Smile */}
-        <ellipse cx="48" cy="46" rx="5" ry="3.5" fill="#131126" />
-        <path
-          d="M 41 52 Q 48 58 55 52"
-          fill="none"
-          stroke="#131126"
-          strokeWidth="2.8"
-          strokeLinecap="round"
-        />
-      </g>
-      {/* Cozy Front Bush */}
-      <path
-        d="M 10 86 Q 16 62 34 68 Q 48 56 62 68 Q 80 62 86 86 Z"
-        fill="#28b878"
-        stroke="#49e67c"
-        strokeWidth="2.5"
-      />
-    </svg>
-  );
-}
 
 export function CritterHideSeekGame({ runtime }: MiniGameProps) {
   const [secretKey, setSecretKey] = useState<number>(() => Math.floor(Math.random() * 16));
@@ -146,16 +114,17 @@ export function CritterHideSeekGame({ runtime }: MiniGameProps) {
         runtime.sound.play('win');
         runtime.sound.play('giggle');
         runtime.triggerConfetti();
-        runtime.setMascot('cheering', `FOUND IN ${nextGuesses} TR${nextGuesses === 1 ? 'Y' : 'IES'}! 🐾🎉`);
+        runtime.setMascot(
+          'cheering',
+          `FOUND IN ${nextGuesses} TR${nextGuesses === 1 ? 'Y' : 'IES'}! 🐾🎉`,
+        );
         syncLeds(nextMap, true, 0);
 
         setRecord((prev) => {
           const updated: CritterRecord = {
             foundTotal: prev.foundTotal + 1,
             fewestGuesses:
-              prev.fewestGuesses === null
-                ? nextGuesses
-                : Math.min(prev.fewestGuesses, nextGuesses),
+              prev.fewestGuesses === null ? nextGuesses : Math.min(prev.fewestGuesses, nextGuesses),
           };
           safeSaveStorage(STORAGE_KEYS.critter, updated);
           return updated;
@@ -185,12 +154,11 @@ export function CritterHideSeekGame({ runtime }: MiniGameProps) {
   // Rainbow pulse after found
   useEffect(() => {
     if (!found) return;
+    let tick = 0;
     const id = window.setInterval(() => {
-      setCelebrateTick((t) => {
-        const next = (t + 1) % 8;
-        syncLeds(revealedRef.current, true, next);
-        return next;
-      });
+      tick = (tick + 1) % 8;
+      setCelebrateTick(tick);
+      syncLeds(revealedRef.current, true, tick);
     }, 180);
     return () => window.clearInterval(id);
   }, [found, syncLeds]);
@@ -204,155 +172,96 @@ export function CritterHideSeekGame({ runtime }: MiniGameProps) {
   }, [runtime, syncLeds]);
 
   const heatPct = lastHeat ? lastHeat.progressPct : 10;
-
+  const symbols = { hot: Flame, warm: Sun, cool: Waves, cold: Snowflake, found: PawPrint };
   return (
-    <div
-      className="arcade-stage"
-      style={{
-        background:
-          'radial-gradient(circle at 50% 15%, rgba(44, 152, 114, 0.3), rgba(16, 20, 46, 0.97) 72%)',
-      }}
-    >
-      {/* Top Bar: Heat Legend + Guesses + Records */}
+    <div className="arcade-stage garden">
       <div className="arcade-header">
-        <div className="arcade-pill" style={{ gap: 10 }}>
-          <span>❄️</span>
-          <span>→</span>
-          <span>🌊</span>
-          <span>→</span>
-          <span>☀️</span>
-          <span>→</span>
-          <span>🔥</span>
-          <span>→</span>
-          <span>🐶</span>
-        </div>
-
-        <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
-          <div className="arcade-pill">
-            <span>🐾 {guesses}</span>
-          </div>
-          <div className="arcade-pill" style={{ color: '#49e67c' }}>
-            <Sparkles size={16} />
-            <span>Found: {record.foundTotal}</span>
-          </div>
-          <div className="arcade-pill" style={{ color: '#ffd24c' }}>
-            <Trophy size={16} />
-            <span>{record.fewestGuesses !== null ? `Best: ${record.fewestGuesses}` : '—'}</span>
-          </div>
+        <span className="arcade-pill">
+          <Snowflake />→<Waves />→<Sun />→<Flame />→<PawPrint />
+        </span>
+        <div className="game-row">
+          <span className="arcade-pill">
+            <PawPrint />
+            {guesses}
+          </span>
+          <span className="arcade-pill">
+            <Sparkles />
+            Found: {record.foundTotal}
+          </span>
+          <span className="arcade-pill">
+            <Trophy fill="#ffcf34" />
+            {record.fewestGuesses === null ? '—' : `Best: ${record.fewestGuesses}`}
+          </span>
         </div>
       </div>
-
-      {/* Main Stage: Thermometer + Peeking Puppy + 4x4 Cozy Bushes */}
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))',
-          alignItems: 'center',
-          gap: 20,
-        }}
-      >
-        {/* Heat Thermometer + Peeking Puppy */}
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 18 }}>
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
-            <span style={{ fontSize: 22 }}>{lastHeat ? lastHeat.emoji : '🐾'}</span>
-            <div
-              style={{
-                width: 30,
-                height: 184,
-                borderRadius: 999,
-                background: 'rgba(255,255,255,0.1)',
-                border: '2px solid rgba(255,255,255,0.2)',
-                padding: 4,
-                display: 'flex',
-                flexDirection: 'column',
-                justifyContent: 'flex-end',
-              }}
-              aria-label={`Heat meter ${heatPct}%`}
-            >
-              <div
-                style={{
-                  width: '100%',
-                  height: `${heatPct}%`,
-                  borderRadius: 999,
-                  background: 'linear-gradient(180deg, #ff5c10, #ffce28, #22d6c6, #3a80ff)',
-                  transition: 'height 260ms cubic-bezier(0.22, 1, 0.36, 1)',
-                }}
+      <div className="game-split">
+        <div className="game-instrument">
+          <div className="puppy-radar" aria-label="Peeking Puppy Critter">
+            <svg viewBox="0 0 180 180" fill="none" aria-hidden="true">
+              <circle cx="90" cy="90" r="86" fill="#a7e9e6" stroke="currentColor" strokeWidth="4" />
+              <circle cx="90" cy="90" r="62" stroke="#54bda7" strokeWidth="3" />
+              <circle cx="90" cy="90" r="36" stroke="#54bda7" strokeWidth="3" />
+              <path className="radar-sweep" d="M90 90L90 6A84 84 0 0 1 148 29Z" fill="#fffdf1" />
+            </svg>
+            <span style={{ transform: `translateY(${13 - heatPct * 0.23}%)` }}>
+              <GamePicture id="critter-hide-seek" />
+            </span>
+            <svg viewBox="0 0 180 180" aria-hidden="true">
+              <path
+                d="M10 122Q21 102 40 111Q52 82 81 107Q106 81 125 106Q153 94 170 122A86 86 0 0 1 10 122Z"
+                stroke="currentColor"
+                strokeWidth="4"
+                fill="#48c577"
               />
-            </div>
+              <path
+                d="M44 127Q53 135 61 127M112 136Q120 145 127 136M78 148Q85 155 92 148"
+                stroke="#208357"
+                strokeWidth="4"
+                fill="none"
+              />
+            </svg>
           </div>
-
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
-            <PuppyCritterSvg peekLevel={heatPct} />
-            <div
-              className="arcade-pill"
-              style={{
-                fontSize: 18,
-                color: lastHeat?.hex ?? '#f8f7ff',
-                borderColor: lastHeat ? `${lastHeat.hex}88` : 'rgba(255,255,255,0.18)',
-              }}
+          <div className="game-meter" aria-label={`Heat meter ${heatPct}%`}>
+            <div style={{ width: `${heatPct}%`, background: lastHeat?.hex }} />
+          </div>
+          {found ? (
+            <button
+              type="button"
+              className="arcade-btn arcade-btn-primary arcade-bounce"
+              onClick={startNewRound}
             >
-              <span>{lastHeat ? `${lastHeat.emoji} ${lastHeat.label}` : '🐾 Press a button!'}</span>
-            </div>
-
-            {found && (
-              <button
-                type="button"
-                className="arcade-btn arcade-btn-primary arcade-bounce"
-                onClick={startNewRound}
-              >
-                <RotateCcw size={20} />
-                <span>Hide Again!</span>
-              </button>
-            )}
-          </div>
+              <RotateCcw />
+              Hide Again!
+            </button>
+          ) : (
+            <span className="arcade-pill">
+              {lastHeat ? `${lastHeat.emoji} ${lastHeat.label}` : '🐾 Press a button!'}
+            </span>
+          )}
         </div>
-
-        {/* 4x4 Garden Bushes */}
         <div className="arcade-grid-4x4" aria-label="Critter Hide and Seek 4x4 Bushes">
           {Array.from({ length: 16 }, (_, idx) => {
             const info = revealed[idx];
-            const isFoundHere = found && idx === secretKey;
-
+            const Symbol = info ? symbols[info.heat] : Sprout;
             return (
               <button
-                key={idx}
                 type="button"
-                className={`arcade-tile ${info ? 'arcade-bounce' : ''}`}
-                onClick={() => handleGuess(idx)}
-                style={{
-                  background: isFoundHere
-                    ? 'radial-gradient(circle, #fff89c 0%, #ff9f43 85%)'
-                    : info
-                      ? `radial-gradient(circle, ${info.hex}cc 0%, ${info.hex}44 90%)`
-                      : 'radial-gradient(circle, rgba(46, 148, 102, 0.35), rgba(18, 52, 48, 0.72))',
-                  borderColor: isFoundHere
-                    ? '#ffffff'
-                    : info
-                      ? info.hex
-                      : 'rgba(73, 230, 124, 0.28)',
-                  boxShadow: isFoundHere
-                    ? '0 0 30px rgba(255, 220, 60, 0.95)'
-                    : info
-                      ? `0 0 18px ${info.hex}88`
-                      : 'none',
-                }}
+                key={idx}
+                className="arcade-tile"
                 aria-label={`Bush ${idx + 1}`}
+                onClick={() => handleGuess(idx)}
+                style={{ background: info?.hex }}
               >
-                {isFoundHere ? (
+                {found && idx === secretKey ? (
                   <>
-                    <span style={{ fontSize: 34 }}>🐶</span>
-                    <span
-                      key={celebrateTick}
-                      className="arcade-ring-burst"
-                      style={{ color: '#ffd24c' }}
-                    />
+                    <GamePicture id="critter-hide-seek" />
+                    <span key={celebrateTick} className="arcade-ring-burst" />
                   </>
-                ) : info ? (
-                  <span style={{ fontSize: 28 }}>{info.emoji}</span>
                 ) : (
-                  <span style={{ fontSize: 24, opacity: 0.45 }} aria-hidden="true">
-                    🌿
-                  </span>
+                  <Symbol
+                    className={info ? 'arcade-bounce' : ''}
+                    fill={info ? '#fffdf1' : '#57bd6a'}
+                  />
                 )}
               </button>
             );
