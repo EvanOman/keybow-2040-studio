@@ -1,13 +1,73 @@
 # Keybow 2040 Studio & Hardware Emulator
 
 [![CI](https://github.com/EvanOman/keybow-2040-studio/actions/workflows/ci.yml/badge.svg)](https://github.com/EvanOman/keybow-2040-studio/actions/workflows/ci.yml)
+[![macOS CI](https://github.com/EvanOman/keybow-2040-studio/actions/workflows/macos-ci.yml/badge.svg)](https://github.com/EvanOman/keybow-2040-studio/actions/workflows/macos-ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-An open-source, physical-first **interactive light studio**, **kid-friendly Scratch-style block programmer**, **6-game arcade companion**, **register-accurate CircuitPython hardware emulator**, **ARM Cortex-M0+ RP2040 CPU probe**, and **closed-loop differential & webcam optical HIL verification toolkit** for the **Pimoroni Keybow 2040 (PIM565)**.
+An open-source, physical-first **interactive light studio**, **Scratch-style visual block programmer**, **6-game arcade companion**, **register-accurate CircuitPython hardware emulator**, **ARM Cortex-M0+ RP2040 CPU probe**, and **closed-loop differential & webcam optical HIL verification toolkit** for the **Pimoroni Keybow 2040 (PIM565)**.
 
-Designed so a **5–6 year old and parent** can plug in a Keybow 2040 over USB-C and play within a minute — and so **developers and coding agents** can write, visually inspect, test, and calibrate real CircuitPython firmware before and after physical hardware is connected.
+Designed as an age-agnostic **Maker Deck** — inviting and effortless for a **5–6 year old** to tap and play immediately, cool enough for a **middle-school maker**, and deep enough for **developers and coding agents** to write, visually inspect, test, and calibrate real CircuitPython firmware before and after physical hardware is connected.
 
-![Keybow Wonder Studio Front Door](docs/screenshots/studio-front-door.png)
+![Keybow 2040 Studio Maker Deck front door showing the 4x4 RGB mechanical pad, OLED pixel-matrix Beep companion, and Light Lab, Arcade, and Magic Blocks launchers](docs/screenshots/studio-front-door.png)
+
+---
+
+## Visual Tour
+
+### Studio Modes & Live Gameplay
+
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/light-lab.png" alt="Light Lab mode with 16-channel LED spectrum header, animation selector, color bank, brightness and speed faders, pixel stamps, and favorites" /><br/>
+      <sub><b>Light Lab</b> — 16-channel LED spectrum bar, 8 live animations, swatch bank, hardware-style faders, pixel stamps, and saved favorites</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/arcade-hub.png" alt="Arcade Hub displaying six original numbered pixel-art game cartridges beside the live 4x4 RGB Keybow pad" /><br/>
+      <sub><b>Arcade Hub</b> — 6 original pixel-cartridge games with procedural Web Audio SFX and instant keyboard/Keybow controls</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/arcade-boop-the-frogs.png" alt="Boop the Frogs arcade gameplay stage showing green frogs, red crab hazards, live score bar, and Beep OLED point feedback" /><br/>
+      <sub><b>Live Arcade Gameplay (Boop the Frogs!)</b> — handheld console stage with real-time hit/dodge states and OLED companion score callouts</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/magic-blocks.png" alt="Magic Blocks dark circuit-board visual coding workspace with interlocking event, LED, sound, and animation blocks" /><br/>
+      <sub><b>Magic Blocks</b> — dark circuit-board block programmer with 4×4 key pickers, live execution glow, and CircuitPython <code>code.py</code> export</sub>
+    </td>
+  </tr>
+</table>
+
+### Hardware Controls & Responsive Layout
+
+<table>
+  <tr>
+    <td align="center" width="58%">
+      <img src="docs/screenshots/connection-drawer.png" alt="Keybow 2040 connection drawer showing USB-C Direct Web Serial, Local Mac Bridge, Virtual Pad Simulator, 0/90/180/270 degree orientation selector, and Chaos Mock unplug test" /><br/>
+      <sub><b>Connection Drawer</b> — USB-C Web Serial, Local Mac Bridge (Safari + Chrome), Virtual Pad Simulator, 4-way board orientation auto-align, and Chaos Mock unplug-recovery testing</sub>
+    </td>
+    <td align="center" width="42%">
+      <img src="docs/screenshots/responsive-narrow-deck.png" alt="Compact 820 by 900 pixel responsive Maker Deck layout fitting the OLED companion, 4x4 RGB pad, and three mode buttons with zero horizontal overflow" /><br/>
+      <sub><b>Compact Layout (820×900)</b> — clean responsive Maker Deck scaling for smaller laptops and tablets</sub>
+    </td>
+  </tr>
+</table>
+
+### Hardware Emulation & Optical HIL Verification
+
+<table>
+  <tr>
+    <td align="center" width="38%">
+      <img src="docs/screenshots/emu-rainbow-wave.png" alt="Keybow 2040 Python hardware emulator PNG render of examples/rainbow_wave.py decoded from virtual IS31FL3731 registers" /><br/>
+      <sub><b>Python Hardware Emulator (<code>keybow_emu</code>)</b> — live PNG decoded directly from virtual IS31FL3731 registers running <code>examples/rainbow_wave.py</code></sub>
+    </td>
+    <td align="center" width="62%">
+      <img src="docs/screenshots/optical-hil-contact-sheet.png" alt="Optical HIL side-by-side contact sheet comparing expected 4x4 emulator LEDs, ROI-cropped camera view, and per-key diff verdicts" /><br/>
+      <sub><b>Optical HIL Contact Sheet</b> — side-by-side expected 4×4 emulator state, ROI-cropped camera view, and per-key diff verdicts (synthetic fixture)</sub>
+    </td>
+  </tr>
+</table>
 
 ---
 
@@ -15,36 +75,14 @@ Designed so a **5–6 year old and parent** can plug in a Keybow 2040 over USB-C
 
 | Module | What It Does | Entry Point |
 | :--- | :--- | :--- |
-| **🎨 Light Lab & Front Door** | Per-key & flood RGB painting, brightness/speed sliders, 8 live animations (including Ripple Pop & Glow-Pad Piano), 6 pixel stamps, favorites, and animated **Beep the Glow-Bot** companion. | `keybowctl studio` or `npm run dev` |
-| **🎮 6 Original Arcade Games** | **Lightning Zap** (ms reaction), **Boop the Frogs!** (green vs red Whack-A-Mole), **Glow-Echo** (musical Simon Says), **Rocket Fuel Co-op** (1–2P tandem keys), **Critter Hide & Seek** (hot & cold), and **Beat Monster Jam** (4×4 groove & 8-step loop toy). 100% procedural Web Audio SFX. | `Play Games` on Front Door |
-| **🧩 Magic Blocks** | Kid-friendly Scratch-style interlocking block programmer with visual 4×4 key pickers, events, loops, waits, conditionals, score counter, JSON import/export, and **CircuitPython `code.py` export**. | `Magic Blocks` on Front Door |
+| **🎨 Light Lab & Maker Deck** | Per-key & flood RGB painting, 16-channel LED spectrum header, brightness/speed faders, 8 live animations (including Ripple Pop & Glow-Pad Piano), 6 pixel stamps, favorites, and OLED pixel-matrix **Beep** companion with live pitch readout & 4 synth voices. | `keybowctl studio` or `npm run dev` |
+| **🎮 6 Original Arcade Games** | **Lightning Zap** (ms reaction), **Boop the Frogs!** (green vs red Whack-A-Mole), **Glow-Echo** (musical Simon Says), **Rocket Fuel Co-op** (1–2P tandem keys), **Critter Hide & Seek** (hot & cold), and **Beat Monster Jam** (4×4 groove & 8-step loop toy). 100% procedural Web Audio SFX. | `Arcade` on Front Door |
+| **🧩 Magic Blocks** | Scratch-style interlocking block programmer on a dark circuit-board canvas with visual 4×4 key pickers, events, loops, waits, conditionals, score counter, JSON import/export, and **CircuitPython `code.py` export**. | `Magic Blocks` on Front Door |
 | **🔌 Safe Firmware & Zero-Dep Bridge** | Non-blocking `boot.py` + `code.py` (`usb_cdc.data` NDJSON protocol, keeps `CIRCUITPY` & REPL mounted, `SW0` safe-mode bypass) + zero-dependency Python 3 local bridge supporting **both Chrome (Web Serial) and Safari (WebSocket)**. | `firmware/keybow-studio-bridge/`, `scripts/start-mac.command` |
 | **🖥️ Python Hardware Emulator (`keybow_emu`)** | Executes **unchanged** deployable `.py` scripts (`boot.py`, `code.py`, `examples/*.py`) against a register-accurate **IS31FL3731 @ `0x74`** (8 frames, shutdown/enable gating, Keybow charlieplex map), RP2040 GPIO (`SW0..SW15`), `keypad`, `usb_cdc` POSIX PTY, `usb_hid` capture, and PNG/SVG/24-bit ANSI visual renderers. | `keybowctl emu run <script.py>` |
 | **⚙️ RP2040 CPU Probe (`rp2040js`)** | Genuine ARM Cortex-M0+ instruction-level emulation via `rp2040js` (MIT) + virtual IS31FL3731 I2C0/GP4–GP5 peripheral, executing real ARMv6-M Thumb self-tests and probing upstream CircuitPython `pimoroni_keybow2040` `.uf2` images. | `keybowctl rp2040-probe` |
 | **📏 Differential Sim-vs-Real Harness** | Runs identical versioned test vectors (`keybow-diff-trace/v1`) against `--target emu` and `--target serial`, comparing protocol, timing/jitter, orientation, and `diag` readback with tolerances & calibration patches. | `keybowctl diff record` / `compare` |
 | **📷 Webcam Optical HIL Bench** | Privacy-first local webcam verification (`--allow-camera`, on-device 4×4 Keybow ROI crop only, no audio/room imagery): homography & FPS/photometric calibration, enumerated command coverage, held-out generalization vectors, visual contact sheets, and anti-false-pass (`UNKNOWN`/`SKIPPED`) guards. | `keybowctl optical calibrate` / `run` |
-
----
-
-## Visual Previews
-
-<table>
-  <tr>
-    <td align="center" width="56%">
-      <img src="docs/screenshots/magic-blocks.png" alt="Magic Blocks visual programming workspace" /><br/>
-      <sub><b>Magic Blocks</b> — visual 4×4 key pickers, interlocking blocks, live runner, and CircuitPython export</sub>
-    </td>
-    <td align="center" width="44%">
-      <img src="docs/screenshots/emu-rainbow-wave.png" alt="Keybow 2040 Python emulator PNG render of examples/rainbow_wave.py" /><br/>
-      <sub><b>Python Hardware Emulator</b> — live PNG decoded straight from virtual IS31FL3731 registers running <code>examples/rainbow_wave.py</code></sub>
-    </td>
-  </tr>
-</table>
-
-<p align="center">
-  <img src="docs/screenshots/optical-hil-contact-sheet.png" alt="Optical HIL side-by-side contact sheet comparing expected emulator LEDs, cropped ROI, and per-key diffs" width="92%" /><br/>
-  <sub><b>Optical HIL Contact Sheet</b> — side-by-side expected 4×4 emulator state, ROI-cropped camera view, and per-key diff verdicts (shown on synthetic fixture)</sub>
-</p>
 
 ---
 
@@ -159,7 +197,7 @@ keybow-2040-studio/
 
 ## Running All Automated Tests & CI Checks
 
-GitHub Actions (`.github/workflows/ci.yml`) runs all simulated/emulated unit, integration, browser E2E, ARM CPU probe, and public-hygiene checks across **Linux and macOS** without requiring physical USB hardware or a live webcam. Physical USB-C differential runs and live webcam optical HIL calibration remain separate local workbench steps.
+GitHub Actions (`.github/workflows/ci.yml` and `.github/workflows/macos-ci.yml`) runs all simulated/emulated unit, integration, browser E2E, ARM CPU probe, and public-hygiene checks across **Linux and Apple Silicon macOS** without requiring physical USB hardware or a live webcam. Physical USB-C differential runs and live webcam optical HIL calibration remain separate local workbench steps.
 
 ```bash
 # TypeScript typecheck, Vitest unit tests, and production Vite build
