@@ -1,0 +1,135 @@
+.beep-root {
+  position: relative;
+  padding: 0;
+  border: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: none;
+  gap: 10px;
+  width: 100%;
+}
+.beep-lg {
+  height: 100%;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 32px;
+  background: #89ddff;
+  border: 4px solid var(--ink);
+  box-shadow: 0 4px 0 #fff5ac;
+}
+.meadow,
+.beep-notes {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.beep-notes {
+  animation: sing 0.52s ease-out;
+}
+.beep-bot {
+  position: relative;
+  width: 110px;
+  overflow: visible;
+  flex-shrink: 0;
+}
+.beep-lg .beep-bot {
+  height: 74%;
+  width: 69%;
+  top: 3%;
+}
+.beep-shadow {
+  position: absolute;
+  bottom: 12%;
+  background: #21854f66;
+  width: 34%;
+  height: 7%;
+  border-radius: 50%;
+}
+.beep-body,
+.beep-hand,
+.beep-eyes,
+.beep-head {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.beep-body {
+  transform-origin: bottom;
+  animation: breathe-bot 2.7s ease-in-out infinite;
+}
+.beep-hand {
+  animation: wave-bot 2.6s infinite;
+  transform-origin: bottom;
+}
+.beep-eyes {
+  animation: blink-bot 4s infinite;
+}
+.beep-root:is([data-mood='excited'], [data-mood='cheering'], [data-mood='dancing']) .beep-body {
+  animation: hop-bot 0.49s ease-in-out infinite alternate;
+}
+.beep-root[data-mood='thinking'] .beep-head {
+  transform: rotate(-8deg);
+}
+.beep-root[data-mood='oops'] .beep-head {
+  transform: translateY(7px);
+}
+.beep-root:active .beep-bot {
+  transform: scale(0.93);
+}
+.beep-message {
+  position: relative;
+  border: 2px solid;
+  border-radius: 20px 20px 20px 4px;
+  background: white;
+  padding: 9px 14px;
+  max-width: 60%;
+  font-weight: 900;
+  line-height: 1.16;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+@keyframes wave-bot {
+  0%,
+  36%,
+  100% {
+    transform: rotate(0);
+  }
+  10%,
+  28% {
+    transform: rotate(-15deg);
+  }
+  19% {
+    transform: rotate(10deg);
+  }
+}
+@keyframes breathe-bot {
+  50% {
+    transform: scale(1.018, 0.963);
+  }
+}
+@keyframes blink-bot {
+  0%,
+  91%,
+  97%,
+  100% {
+    transform: scaleY(1);
+  }
+  94% {
+    transform: scaleY(0.08);
+  }
+}
+@keyframes hop-bot {
+  0%,
+  100% {
+    transform: scale(1.04, 0.96);
+  }
+  46% {
+    transform: translateY(-12%) rotate(-7deg) scale(0.97, 1.04);
+  }
+}
+@keyframes sing {
+  from {
+    transform: scale(0.58) rotate(-9deg);
+  }
+}

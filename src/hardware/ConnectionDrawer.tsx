@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import {
   Cable,
   CheckCircle2,
@@ -50,9 +50,9 @@ function OrientationGlyph({
   edge: 'top' | 'right' | 'bottom' | 'left';
   active: boolean;
 }) {
-  const cableColor = active ? '#38e2c4' : '#b8b3de';
-  const bodyStroke = active ? '#38e2c4' : 'rgba(255,255,255,0.28)';
-  const keyFill = active ? 'rgba(56, 226, 196, 0.35)' : 'rgba(255,255,255,0.12)';
+  const cableColor = '#ce421c';
+  const bodyStroke = '#182e36';
+  const keyFill = active ? '#78e4b5' : '#fffdf1';
 
   return (
     <svg width="42" height="42" viewBox="0 0 42 42" aria-hidden="true">
@@ -67,7 +67,7 @@ function OrientationGlyph({
         width="28"
         height="28"
         rx="5"
-        fill="rgba(19, 17, 38, 0.85)"
+        fill="#182e36"
         stroke={bodyStroke}
         strokeWidth="1.6"
       />
@@ -103,14 +103,13 @@ export function ConnectionDrawer({
   onCalibrateTopLeft,
   calibrating,
 }: ConnectionDrawerProps) {
+  const drawer = useRef<HTMLDialogElement>(null);
   useEffect(() => {
-    if (!open) return;
-    const onKeyDown = (ev: KeyboardEvent) => {
-      if (ev.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [open, onClose]);
+    const el = drawer.current;
+    if (!open || !el) return;
+    el.showModal();
+    return () => el.close();
+  }, [open]);
 
   if (!open) return null;
 
@@ -118,449 +117,116 @@ export function ConnectionDrawer({
   const isRealConnected = !snapshot.isSimulated && snapshot.state === 'connected';
   const isChaosMode = snapshot.transport === 'chaos-mock';
 
-  const statusBadgeStyle = isRealConnected
-    ? {
-        background: 'rgba(73, 230, 124, 0.16)',
-        border: '1px solid rgba(73, 230, 124, 0.5)',
-        color: '#7ef7a5',
-      }
-    : snapshot.state === 'error' || snapshot.state === 'reconnecting' || snapshot.state === 'disconnected'
-      ? {
-          background: 'rgba(255, 85, 102, 0.18)',
-          border: '1px solid rgba(255, 85, 102, 0.6)',
-          color: '#ff9aa4',
-        }
-      : {
-          background: 'rgba(255, 210, 76, 0.15)',
-          border: '1px solid rgba(255, 210, 76, 0.48)',
-          color: '#ffe07d',
-        };
-
+  const offline = ['error', 'disconnected', 'reconnecting'].includes(snapshot.state);
   const statusLabel = isRealConnected
     ? 'REAL KEYBOW USB'
     : snapshot.state === 'connecting'
-      ? 'CONNECTING...'
-      : snapshot.state === 'reconnecting'
-        ? 'RECONNECTING...'
-        : snapshot.state === 'error' || snapshot.state === 'disconnected'
-          ? 'UNPLUGGED — OFFLINE'
-          : snapshot.isSimulated
-            ? 'SIMULATED PAD'
-            : 'DISCONNECTED';
+      ? 'CONNECTING…'
+      : offline
+        ? 'UNPLUGGED'
+        : snapshot.isSimulated
+          ? 'SIMULATED PAD'
+          : 'DISCONNECTED';
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
+    <dialog
+      className="connection-drawer"
+      ref={drawer}
       aria-label="Keybow 2040 Hardware Connection"
-      onClick={onClose}
-      style={{
-        position: 'fixed',
-        inset: 0,
-        zIndex: 1000,
-        background: 'rgba(8, 6, 20, 0.72)',
-        backdropFilter: 'blur(8px)',
-        display: 'flex',
-        justifyContent: 'flex-end',
-        alignItems: 'stretch',
+      onCancel={onClose}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
       }}
     >
-      <aside
-        onClick={(e) => e.stopPropagation()}
-        style={{
-          width: 'min(440px, 100vw)',
-          background: 'var(--bg-surface, #1d1939)',
-          borderLeft: '1px solid var(--border-soft, rgba(255,255,255,0.14))',
-          boxShadow: '-16px 0 48px rgba(0, 0, 0, 0.55)',
-          padding: '16px 18px',
-          overflowY: 'auto',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '12px',
-          color: 'var(--text-main, #f8f7ff)',
-        }}
-      >
-        {/* Header */}
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <div
-              style={{
-                width: '40px',
-                height: '40px',
-                borderRadius: '14px',
-                background: 'linear-gradient(135deg, rgba(56,226,196,0.28), rgba(157,123,255,0.28))',
-                display: 'grid',
-                placeItems: 'center',
-              }}
-            >
-              <Usb size={20} color="#38e2c4" />
-            </div>
-            <div>
-              <h2 style={{ margin: 0, fontSize: '1.15rem', lineHeight: 1.2 }}>Keybow 2040</h2>
-              <span style={{ fontSize: '0.8rem', color: 'var(--text-muted, #b8b3de)' }}>
-                USB-C Connection &amp; Orientation
-              </span>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close connection drawer"
-            style={{
-              width: '38px',
-              height: '38px',
-              borderRadius: '12px',
-              border: '1px solid var(--border-soft, rgba(255,255,255,0.14))',
-              background: 'var(--bg-card, #26214c)',
-              color: 'var(--text-main, #f8f7ff)',
-              cursor: 'pointer',
-              display: 'grid',
-              placeItems: 'center',
-            }}
-          >
-            <X size={18} />
+      <div className="connection-panel">
+        <header>
+          <h2>
+            <Usb /> Keybow 2040
+          </h2>
+          <button onClick={onClose} aria-label="Close connection drawer">
+            <X />
           </button>
-        </div>
-
-        {/* Live Status Pill (Explicit Real vs Simulated Truthfulness) */}
-        <div
-          style={{
-            borderRadius: '16px',
-            padding: '14px 16px',
-            background: 'var(--bg-card, #26214c)',
-            border: '1px solid var(--border-soft, rgba(255,255,255,0.14))',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '8px',
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
-            <span
-              data-testid="connection-truth-badge"
-              style={{
-                ...statusBadgeStyle,
-                padding: '4px 10px',
-                borderRadius: '999px',
-                fontSize: '0.74rem',
-                fontWeight: 800,
-                letterSpacing: '0.04em',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px',
-              }}
-            >
-              {isRealConnected ? <CheckCircle2 size={14} /> : <Cpu size={14} />}
-              {statusLabel}
-            </span>
-
-            {snapshot.rttMs !== null && (
-              <span style={{ fontSize: '0.78rem', color: 'var(--text-muted, #b8b3de)' }}>
-                {snapshot.rttMs} ms
-              </span>
-            )}
-          </div>
-
-          <div style={{ fontSize: '0.86rem', color: 'var(--text-main, #f8f7ff)' }}>
-            {snapshot.device
-              ? `${snapshot.device.portLabel ?? snapshot.device.board} (fw ${snapshot.device.fw})`
-              : 'No physical Keybow connected yet'}
-          </div>
-
-          {snapshot.lastError && (
-            <div
-              role="status"
-              style={{
-                fontSize: '0.8rem',
-                color: '#ffb4bc',
-                background: 'rgba(255, 85, 102, 0.14)',
-                borderRadius: '10px',
-                padding: '8px 10px',
-                lineHeight: 1.35,
-              }}
-            >
-              {snapshot.lastError}
-            </div>
+        </header>
+        <div role="status" className="device-status" data-offline={offline} data-real={isRealConnected}>
+          <b data-testid="connection-truth-badge">
+            {offline ? <Unplug /> : isRealConnected ? <CheckCircle2 /> : <Cpu />}
+            {statusLabel}
+          </b>
+          {snapshot.rttMs !== null && <span>{snapshot.rttMs} ms</span>}
+          {snapshot.device && (
+            <small>
+              {snapshot.device.portLabel ?? snapshot.device.board} (fw {snapshot.device.fw})
+            </small>
           )}
+          {snapshot.lastError && <small>{snapshot.lastError}</small>}
         </div>
-
-        {/* Connection Options */}
-        <section style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-          <div style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--text-muted, #b8b3de)' }}>
-            CHOOSE HOW TO CONNECT
-          </div>
-
+        <section>
+          <h3>Choose a connection</h3>
           <button
-            type="button"
             onClick={onConnectWebSerial}
             disabled={!webSerialOk}
-            style={{
-              textAlign: 'left',
-              padding: '14px 16px',
-              borderRadius: '16px',
-              cursor: webSerialOk ? 'pointer' : 'not-allowed',
-              opacity: webSerialOk ? 1 : 0.55,
-              border:
-                snapshot.transport === 'webserial'
-                  ? '2px solid #38e2c4'
-                  : '1px solid var(--border-soft, rgba(255,255,255,0.14))',
-              background: 'var(--bg-card, #26214c)',
-              color: 'var(--text-main, #f8f7ff)',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '12px',
-            }}
+            aria-pressed={snapshot.transport === 'webserial'}
           >
-            <Cable size={22} color="#38e2c4" />
-            <div>
-              <div style={{ fontWeight: 700, fontSize: '0.96rem' }}>Connect via USB-C Direct</div>
-              <div style={{ fontSize: '0.78rem', color: 'var(--text-muted, #b8b3de)' }}>
+            <Cable />
+            <span>
+              Connect via USB-C Direct
+              <small>
                 {webSerialOk
-                  ? 'Web Serial in Chrome, Edge, or Arc — zero bridge needed.'
-                  : 'Browser does not support Web Serial — use Local Mac Bridge below!'}
-              </div>
-            </div>
+                  ? 'Use Web Serial in this browser.'
+                  : 'Web Serial unavailable. Try the bridge below.'}
+              </small>
+            </span>
           </button>
-
-          <button
-            type="button"
-            onClick={onConnectBridge}
-            style={{
-              textAlign: 'left',
-              padding: '14px 16px',
-              borderRadius: '16px',
-              cursor: 'pointer',
-              border:
-                snapshot.transport === 'bridge-ws'
-                  ? '2px solid #9d7bff'
-                  : '1px solid var(--border-soft, rgba(255,255,255,0.14))',
-              background: 'var(--bg-card, #26214c)',
-              color: 'var(--text-main, #f8f7ff)',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '12px',
-            }}
-          >
-            <Radio size={22} color="#9d7bff" />
-            <div>
-              <div style={{ fontWeight: 700, fontSize: '0.96rem' }}>Local Mac Bridge (Safari &amp; Chrome)</div>
-              <div style={{ fontSize: '0.78rem', color: 'var(--text-muted, #b8b3de)' }}>
-                Auto-connects via start-mac.command on localhost:4173.
-              </div>
-            </div>
+          <button onClick={onConnectBridge} aria-pressed={snapshot.transport === 'bridge-ws'}>
+            <Radio />
+            <span>
+              Local Mac Bridge<small>Run start-mac.command first.</small>
+            </span>
           </button>
-
-          <button
-            type="button"
-            onClick={onUseSimulator}
-            style={{
-              textAlign: 'left',
-              padding: '14px 16px',
-              borderRadius: '16px',
-              cursor: 'pointer',
-              border:
-                snapshot.transport === 'simulator'
-                  ? '2px solid #ffd24c'
-                  : '1px solid var(--border-soft, rgba(255,255,255,0.14))',
-              background: 'var(--bg-card, #26214c)',
-              color: 'var(--text-main, #f8f7ff)',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '12px',
-            }}
-          >
-            <Sparkles size={22} color="#ffd24c" />
-            <div>
-              <div style={{ fontWeight: 700, fontSize: '0.96rem' }}>Virtual Pad Simulator</div>
-              <div style={{ fontSize: '0.78rem', color: 'var(--text-muted, #b8b3de)' }}>
-                Play immediately with clicks, taps, or keys 1-4 / Q-R / A-F / Z-V.
-              </div>
-            </div>
+          <button onClick={onUseSimulator} aria-pressed={snapshot.transport === 'simulator'}>
+            <Sparkles />
+            <span>
+              Virtual Pad Simulator<small>Tap the screen or use 1234 / QWER / ASDF / ZXCV.</small>
+            </span>
           </button>
         </section>
-
-        {/* Visual 4-Way Orientation & Auto-Align Wizard */}
-        <section
-          style={{
-            borderRadius: '18px',
-            padding: '14px',
-            background: 'rgba(19, 17, 38, 0.55)',
-            border: '1px solid var(--border-soft, rgba(255,255,255,0.14))',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '12px',
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <span
-              style={{
-                fontSize: '0.82rem',
-                fontWeight: 700,
-                color: 'var(--text-muted, #b8b3de)',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px',
-              }}
-            >
-              <RotateCw size={14} /> PAD ORIENTATION
-            </span>
-            <span style={{ fontSize: '0.76rem', color: '#ffd24c' }}>{rotation}°</span>
+        <section>
+          <h3>
+            <RotateCw size={19} /> Pad orientation
+          </h3>
+          <div className="orientation">
+            {ROTATION_OPTIONS.map(({ deg, label, cableEdge }) => (
+              <button key={deg} onClick={() => onRotationChange(deg)} aria-pressed={rotation === deg}>
+                <OrientationGlyph edge={cableEdge} active={rotation === deg} />
+                {deg}°<small>{label}</small>
+              </button>
+            ))}
           </div>
-
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '8px' }}>
-            {ROTATION_OPTIONS.map((opt) => {
-              const active = rotation === opt.deg;
-              return (
-                <button
-                  key={opt.deg}
-                  type="button"
-                  onClick={() => onRotationChange(opt.deg)}
-                  aria-pressed={active}
-                  style={{
-                    padding: '10px 6px',
-                    borderRadius: '14px',
-                    cursor: 'pointer',
-                    border: active
-                      ? '2px solid #38e2c4'
-                      : '1px solid var(--border-soft, rgba(255,255,255,0.14))',
-                    background: active ? 'rgba(56, 226, 196, 0.14)' : 'var(--bg-card, #26214c)',
-                    color: 'var(--text-main, #f8f7ff)',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    alignItems: 'center',
-                    gap: '4px',
-                  }}
-                >
-                  <OrientationGlyph edge={opt.cableEdge} active={active} />
-                  <span style={{ fontSize: '0.72rem', fontWeight: 700 }}>{opt.deg}°</span>
-                  <span style={{ fontSize: '0.68rem', color: 'var(--text-muted, #b8b3de)' }}>
-                    {opt.label}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-
-          <button
-            type="button"
-            onClick={onCalibrateTopLeft}
-            style={{
-              padding: '12px 14px',
-              borderRadius: '14px',
-              cursor: 'pointer',
-              border: calibrating
-                ? '2px solid #ffd24c'
-                : '1px solid rgba(56, 226, 196, 0.45)',
-              background: calibrating
-                ? 'rgba(255, 210, 76, 0.2)'
-                : 'rgba(56, 226, 196, 0.14)',
-              color: calibrating ? '#ffe07d' : '#89f7e4',
-              fontWeight: 700,
-              fontSize: '0.88rem',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '8px',
-            }}
-          >
-            <Compass size={18} />
+          <button onClick={onCalibrateTopLeft} aria-pressed={calibrating}>
+            <Compass />
             {calibrating
               ? 'Waiting: Press the TOP-LEFT key on your Keybow now!'
               : 'Press Top-Left Key to Auto-Align'}
           </button>
         </section>
-
-        {/* Chaos Mock / Unplug Recovery QA Controls */}
-        <section
-          style={{
-            borderRadius: '16px',
-            padding: '12px 14px',
-            background: 'rgba(255, 92, 168, 0.08)',
-            border: '1px dashed rgba(255, 92, 168, 0.35)',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '10px',
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
-            <span
-              style={{
-                fontSize: '0.78rem',
-                fontWeight: 700,
-                color: '#ff9ac8',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px',
-              }}
-            >
-              <FlaskConical size={14} /> QA UNPLUG / REPLUG TEST
-            </span>
-            {!isChaosMode && (
-              <button
-                type="button"
-                onClick={onUseChaosMock}
-                style={{
-                  padding: '6px 12px',
-                  borderRadius: '10px',
-                  cursor: 'pointer',
-                  border: '1px solid rgba(255, 92, 168, 0.45)',
-                  background: 'rgba(255, 92, 168, 0.16)',
-                  color: '#ffd4e7',
-                  fontSize: '0.78rem',
-                  fontWeight: 700,
-                }}
-              >
-                Enable Chaos Mock
+        <section className="chaos">
+          <h3>
+            <FlaskConical size={19} /> Test connection
+          </h3>
+          {isChaosMode ? (
+            <div>
+              <button onClick={onSimulateUnplug}>
+                <Unplug size={18} /> Simulate Unplug
               </button>
-            )}
-          </div>
-
-          {isChaosMode && (
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
-              <button
-                type="button"
-                onClick={onSimulateUnplug}
-                style={{
-                  padding: '10px 12px',
-                  borderRadius: '12px',
-                  cursor: 'pointer',
-                  border: '1px solid rgba(255, 85, 102, 0.5)',
-                  background: 'rgba(255, 85, 102, 0.16)',
-                  color: '#ffb4bc',
-                  fontWeight: 700,
-                  fontSize: '0.82rem',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '6px',
-                }}
-              >
-                <Unplug size={16} /> Simulate Unplug
-              </button>
-              <button
-                type="button"
-                onClick={onSimulateReplug}
-                style={{
-                  padding: '10px 12px',
-                  borderRadius: '12px',
-                  cursor: 'pointer',
-                  border: '1px solid rgba(73, 230, 124, 0.5)',
-                  background: 'rgba(73, 230, 124, 0.16)',
-                  color: '#9bf7ba',
-                  fontWeight: 700,
-                  fontSize: '0.82rem',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '6px',
-                }}
-              >
-                <PlugZap size={16} /> Simulate Replug
+              <button onClick={onSimulateReplug}>
+                <PlugZap size={18} /> Simulate Replug
               </button>
             </div>
+          ) : (
+            <button onClick={onUseChaosMock}>Enable Chaos Mock</button>
           )}
         </section>
-      </aside>
-    </div>
+      </div>
+    </dialog>
   );
 }

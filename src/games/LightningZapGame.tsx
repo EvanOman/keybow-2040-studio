@@ -1,5 +1,6 @@
+import { GamePicture } from './GamePicture';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Play, RotateCcw, Trophy, Zap } from 'lucide-react';
+import { Hand, Play, RotateCcw, Star, Trophy, X, Zap } from 'lucide-react';
 import type { MiniGameProps } from '../shared/gameTypes';
 import { makeBlankFrame, safeLoadStorage, safeSaveStorage } from '../shared/types';
 import {
@@ -15,112 +16,6 @@ import {
 } from './gameLogic';
 
 const TOTAL_ROUNDS = 5;
-
-function SpeedometerGauge({
-  needlePct,
-  displayMs,
-  tierInfo,
-  phase,
-}: {
-  needlePct: number;
-  displayMs: number | null;
-  tierInfo: ReactionTierInfo | null;
-  phase: LightningPhase;
-}) {
-  // Angle from -90deg (left, slow) to +90deg (right, Super Sonic!)
-  const clamped = Math.max(0, Math.min(100, needlePct));
-  const angleDeg = -90 + (clamped / 100) * 180;
-
-  return (
-    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
-      <svg
-        viewBox="0 0 260 155"
-        style={{ width: '100%', maxWidth: 270, height: 'auto', overflow: 'visible' }}
-        aria-label="Lightning Rocket Speedometer"
-      >
-        <defs>
-          <linearGradient id="zapSpeedArc" x1="0%" y1="100%" x2="100%" y2="0%">
-            <stop offset="0%" stopColor="#ff6bb5" />
-            <stop offset="38%" stopColor="#9d7bff" />
-            <stop offset="70%" stopColor="#ffd24c" />
-            <stop offset="100%" stopColor="#38e2c4" />
-          </linearGradient>
-        </defs>
-
-        {/* Background track */}
-        <path
-          d="M 28 132 A 102 102 0 0 1 232 132"
-          fill="none"
-          stroke="rgba(255,255,255,0.12)"
-          strokeWidth="20"
-          strokeLinecap="round"
-        />
-
-        {/* Rainbow speed arc */}
-        <path
-          d="M 28 132 A 102 102 0 0 1 232 132"
-          fill="none"
-          stroke="url(#zapSpeedArc)"
-          strokeWidth="16"
-          strokeLinecap="round"
-        />
-
-        {/* Zone icons */}
-        <text x="16" y="148" fontSize="18">🌟</text>
-        <text x="64" y="42" fontSize="18">✨</text>
-        <text x="174" y="42" fontSize="18">⚡</text>
-        <text x="226" y="148" fontSize="18">🚀</text>
-
-        {/* Animated Needle */}
-        <g
-          transform={`translate(130, 132) rotate(${angleDeg})`}
-          style={{ transition: 'transform 320ms cubic-bezier(0.22, 1, 0.36, 1)' }}
-        >
-          <polygon points="-5,0 0,-86 5,0" fill="#ffffff" />
-          <circle cx="0" cy="-76" r="7" fill={tierInfo?.color ?? '#ffd24c'} />
-        </g>
-
-        {/* Center hub */}
-        <circle cx="130" cy="132" r="14" fill="#26214c" stroke="#ffffff" strokeWidth="4" />
-
-        {/* Readout */}
-        <text
-          x="130"
-          y="108"
-          textAnchor="middle"
-          fill={phase === 'false-start' ? '#ff5566' : tierInfo?.color ?? '#f8f7ff'}
-          fontSize="28"
-          fontWeight="900"
-        >
-          {phase === 'go'
-            ? 'ZAP!'
-            : phase === 'false-start'
-              ? '🤭 TOO EARLY!'
-              : displayMs !== null
-                ? `${displayMs} ms`
-                : phase === 'charging'
-                  ? '👀 WAIT...'
-                  : '⚡ READY'}
-        </text>
-      </svg>
-
-      {tierInfo && phase === 'round-hit' && (
-        <div
-          className="arcade-pill arcade-bounce"
-          style={{
-            background: `${tierInfo.color}24`,
-            borderColor: tierInfo.color,
-            color: tierInfo.color,
-            fontSize: 18,
-          }}
-        >
-          <span>{tierInfo.emoji}</span>
-          <span>{tierInfo.label}</span>
-        </div>
-      )}
-    </div>
-  );
-}
 
 export function LightningZapGame({ runtime }: MiniGameProps) {
   const [phase, setPhase] = useState<LightningPhase>('idle');
@@ -373,154 +268,164 @@ export function LightningZapGame({ runtime }: MiniGameProps) {
           : phase === 'false-start'
             ? 6
             : 18;
-
+  const readout = phase === 'summary' ? summary.fastestMs : lastMs;
   return (
     <div
-      key={`zap-stage-${wobbleTick}`}
-      className={`arcade-stage ${wobbleTick > 0 && phase === 'false-start' ? 'arcade-stage-wobble' : ''}`}
+      key={wobbleTick}
+      className={`arcade-stage lightning ${phase === 'false-start' ? 'arcade-stage-wobble' : ''}`}
     >
-      {/* Top Bar: Round Bolts + Best Trophy */}
       <div className="arcade-header">
-        <div className="arcade-pill" style={{ gap: 8 }}>
-          {Array.from({ length: TOTAL_ROUNDS }, (_, i) => {
-            const done = i < timesMs.length;
-            const current = i === round && phase !== 'idle' && phase !== 'summary';
-            return (
-              <span
-                key={i}
-                style={{
-                  fontSize: 20,
-                  opacity: done ? 1 : current ? 0.9 : 0.25,
-                  transform: current ? 'scale(1.2)' : 'scale(1)',
-                  transition: 'transform 180ms ease',
-                }}
-              >
-                ⚡
-              </span>
-            );
-          })}
+        <div className="arcade-pill">
+          {Array.from({ length: TOTAL_ROUNDS }, (_, i) => (
+            <Zap
+              key={i}
+              fill={i < timesMs.length ? '#ffcf34' : 'none'}
+              opacity={i <= round ? 1 : 0.35}
+            />
+          ))}
         </div>
-
-        <div className="arcade-pill" style={{ color: '#ffd24c' }}>
-          <Trophy size={18} />
-          <span>{record.bestMs !== null ? `${record.bestMs} ms` : '—'}</span>
+        <div className="arcade-pill">
+          <Trophy fill="#ffcf34" />
+          {record.bestMs !== null ? `${record.bestMs} ms` : '—'}
         </div>
       </div>
-
-      {/* Main Stage: Speedometer + 4x4 Lightning Pad */}
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))',
-          alignItems: 'center',
-          gap: 20,
-        }}
-      >
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14 }}>
-          <SpeedometerGauge
-            needlePct={needlePct}
-            displayMs={phase === 'summary' ? summary.fastestMs : lastMs}
-            tierInfo={phase === 'summary' ? summary.bestTier : lastTier}
-            phase={phase}
-          />
-
-          {phase === 'idle' && (
+      <div className="game-split">
+        <div className="game-instrument">
+          <svg viewBox="0 0 240 138" className="zap-dial" aria-label="Lightning Rocket Speedometer">
+            <path
+              d="M5 133V120a115 115 0 0 1 230 0V133Z"
+              fill="#fffdf1"
+              stroke="currentColor"
+              strokeWidth="4"
+            />
+            {['#6fd3fb', '#44d58d', '#ffcf34', '#ff7048'].map((color, i) => (
+              <path
+                key={i}
+                transform={`rotate(${i * 45} 120 120)`}
+                d="M24 120A96 96 0 0 1 52.12 52.12"
+                stroke={color}
+                fill="none"
+                strokeWidth="20"
+              />
+            ))}
+            {Array.from({ length: 17 }, (_, i) => (
+              <path
+                key={i}
+                d={i % 4 === 0 ? 'M15 120H36' : 'M15 120H24'}
+                strokeWidth="3"
+                stroke="currentColor"
+                transform={`rotate(${i * 11.25} 120 120)`}
+              />
+            ))}
+            <g
+              transform={`rotate(${needlePct * 1.8 - 90} 120 120)`}
+              style={{ transition: 'transform 200ms ease-out' }}
+            >
+              <path
+                d="M112 120L120 21L128 120Z"
+                fill="#ff493e"
+                stroke="currentColor"
+                strokeWidth="3"
+              />
+            </g>
+            <circle cx="120" cy="120" r="10" fill="currentColor" />
+          </svg>
+          <strong className="zap-readout">
+            {phase === 'charging' ? (
+              <>
+                <Hand /> Wait…
+              </>
+            ) : phase === 'false-start' ? (
+              <>
+                <X /> Too early!
+              </>
+            ) : phase === 'go' ? (
+              <>
+                <Zap fill="#ffcf34" />
+                ZAP!
+              </>
+            ) : readout !== null ? (
+              `${readout} ms`
+            ) : (
+              'Ready?'
+            )}
+          </strong>
+          {phase === 'round-hit' && lastTier && (
+            <span className="arcade-pill arcade-bounce">
+              {lastTier.emoji} {lastTier.label}
+            </span>
+          )}
+          {phase === 'summary' && (
+            <span>
+              Best: {summary.fastestMs} ms · Avg: {summary.averageMs} ms
+            </span>
+          )}
+          {(phase === 'idle' || phase === 'summary') && (
             <button type="button" className="arcade-btn arcade-btn-primary" onClick={startGame}>
-              <Play size={22} fill="currentColor" />
-              <span>Play!</span>
+              {phase === 'idle' ? (
+                <>
+                  <Play fill="currentColor" />
+                  Play!
+                </>
+              ) : (
+                <>
+                  <RotateCcw />
+                  Play Again!
+                </>
+              )}
             </button>
           )}
-
-          {phase === 'summary' && (
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12 }}>
-              <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', justifyContent: 'center' }}>
-                <div className="arcade-pill" style={{ color: '#38e2c4', fontSize: 17 }}>
-                  <span>🚀 Best: {summary.fastestMs} ms</span>
-                </div>
-                <div className="arcade-pill" style={{ color: '#ffd24c', fontSize: 17 }}>
-                  <span>⚡ Avg: {summary.averageMs} ms</span>
-                </div>
-              </div>
-              <button type="button" className="arcade-btn arcade-btn-primary" onClick={startGame}>
-                <RotateCcw size={20} />
-                <span>Play Again!</span>
-              </button>
-            </div>
-          )}
         </div>
-
-        {/* Interactive 4x4 Mirror Pad */}
         <div className="arcade-grid-4x4" aria-label="Lightning Zap 4x4 Grid">
           {Array.from({ length: 16 }, (_, idx) => {
             const isTarget = phase === 'go' && targetKey === idx;
             const isSpark = sparkKey === idx && phase === 'round-hit';
             const isWrong = wrongFlashKey === idx;
-            const isChargeRow = phase === 'charging' && Math.floor(idx / 4) === chargeWave % 4;
-
+            const charging = phase === 'charging' && Math.floor(idx / 4) === chargeWave % 4;
+            const preview = phase === 'idle' && [5, 6, 9, 10].includes(idx);
             return (
               <button
                 key={idx}
                 type="button"
-                className={`arcade-tile ${isTarget ? 'arcade-pulse' : ''}`}
+                className="arcade-tile"
+                aria-label={`Key ${idx + 1}`}
                 onClick={() => handleKeyPress(idx)}
                 style={{
                   background: isTarget
-                    ? 'radial-gradient(circle, #fff89c 0%, #38e2c4 85%)'
+                    ? '#43edba'
                     : isSpark
-                      ? 'radial-gradient(circle, #ffffff 0%, #ffd24c 85%)'
+                      ? '#ffcf34'
                       : isWrong
-                        ? 'rgba(255, 85, 102, 0.72)'
-                        : isChargeRow
-                          ? 'rgba(157, 123, 255, 0.34)'
-                          : 'rgba(255, 255, 255, 0.06)',
-                  borderColor: isTarget
-                    ? '#ffffff'
-                    : isWrong
-                      ? '#ff5566'
-                      : isChargeRow
-                        ? 'rgba(157, 123, 255, 0.7)'
-                        : 'rgba(255, 255, 255, 0.14)',
-                  boxShadow: isTarget
-                    ? '0 0 28px rgba(56, 226, 196, 0.85), inset 0 0 12px #ffffff'
-                    : isSpark
-                      ? '0 0 28px rgba(255, 210, 76, 0.9)'
-                      : 'none',
-                  color: isTarget ? '#101022' : '#f8f7ff',
+                        ? '#ff8066'
+                        : charging
+                          ? '#7ab9e4'
+                          : undefined,
                 }}
-                aria-label={`Key ${idx + 1}`}
               >
-                {isTarget && <Zap size={34} fill="#101022" stroke="#101022" />}
+                {(isTarget || preview) && (
+                  <span className={isTarget ? 'arcade-pulse' : ''}>
+                    <GamePicture id="lightning-zap" />
+                  </span>
+                )}
                 {isSpark && (
                   <>
-                    <span style={{ fontSize: 28 }}>💥</span>
-                    <span className="arcade-ring-burst" style={{ color: '#ffd24c' }} />
+                    <Star fill="#fffdf1" />
+                    <span className="arcade-ring-burst" />
                   </>
                 )}
-                {isWrong && <span style={{ fontSize: 26 }}>🤭</span>}
+                {isWrong && <X strokeWidth={4} />}
               </button>
             );
           })}
         </div>
       </div>
-
-      {/* Round Split Chips */}
-      {timesMs.length > 0 && (
-        <div style={{ display: 'flex', gap: 8, justifyContent: 'center', flexWrap: 'wrap' }}>
-          {timesMs.map((ms, i) => {
-            const info = classifyReactionMs(ms);
-            return (
-              <div
-                key={i}
-                className="arcade-pill"
-                style={{ borderColor: `${info.color}66`, color: info.color, fontSize: 13 }}
-              >
-                <span>{info.emoji}</span>
-                <span>{ms}ms</span>
-              </div>
-            );
-          })}
-        </div>
-      )}
+      <div className="game-row zap-splits">
+        {timesMs.map((ms, i) => (
+          <span key={i} className="arcade-pill">
+            {classifyReactionMs(ms).emoji} {ms}ms
+          </span>
+        ))}
+      </div>
     </div>
   );
 }

@@ -1,11 +1,17 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  Bell,
+  Check,
+  Drum,
   Eraser,
+  Guitar,
   FolderOpen,
   PaintBucket,
   Palette,
   Save,
-  Sparkles,
+  Plus,
+  Star,
+  Stamp,
   Sun,
   Trash2,
   Zap,
@@ -78,21 +84,124 @@ interface CanvasRing {
 const STORAGE_KEY_SCENES = 'keybow_lightlab_scenes_v1';
 const STORAGE_KEY_PAINT = 'keybow_lightlab_paint_v1';
 
-const PIANO_INSTRUMENTS: readonly { id: PianoStyle; label: string; icon: string }[] = [
-  { id: 'marimba', label: 'Marimba', icon: '🪵' },
-  { id: 'synth', label: 'Synth', icon: '⚡' },
-  { id: 'bell', label: 'Bells', icon: '🔔' },
-  { id: 'bass', label: 'Boing', icon: '🎸' },
-];
+const PIANO_INSTRUMENTS = [
+  { id: 'marimba', label: 'Marimba', Icon: Drum },
+  { id: 'synth', label: 'Synth', Icon: Zap },
+  { id: 'bell', label: 'Bells', Icon: Bell },
+  { id: 'bass', label: 'Boing', Icon: Guitar },
+] as const;
+
+const PICTURES = {
+  paint: (
+    <>
+      <path d="M8 25L29 4q4-3 7 0t0 7L15 32Z" fill="#ff6251" />
+      <path d="M8 25l-4 11 11-4Z" fill="#ffe5b2" />
+      <path d="M6 31l3 3-5 2Z" fill="currentColor" />
+      <path d="M13 20l7 7M25 8l7 7" />
+    </>
+  ),
+  ripple: (
+    <>
+      <ellipse cx="20" cy="30" rx="17" ry="6" fill="#9eefff" />
+      <path d="M20 3Q10 16 10 20a10 10 0 0 0 20 0Q30 16 20 3Z" fill="#4aa9ff" />
+      <path d="M15 21q0-2 2-5" stroke="white" />
+    </>
+  ),
+  piano: (
+    <>
+      <rect x="2" y="6" width="36" height="28" rx="4" fill="white" />
+      <path d="M14 8v25M26 8v25" />
+      <path d="M11 6h6v16h-6zM23 6h6v16h-6z" fill="currentColor" />
+    </>
+  ),
+  rainbow: (
+    <>
+      <path d="M3 30a17 20 0 0 1 34 0Z" fill="#ff695c" />
+      <path d="M9 30a11 14 0 0 1 22 0Z" fill="#ffcf34" />
+      <path d="M15 30a5 8 0 0 1 10 0Z" fill="#82e7f4" />
+    </>
+  ),
+  fireflies: (
+    <>
+      <path d="M14 3Q16 15 26 18Q16 21 14 33Q12 21 2 18Q12 15 14 3Z" fill="#ffcf34" />
+      <path d="M31 2l2 5 5 2-5 2-2 5-2-5-5-2 5-2ZM29 21l2 6 6 2-6 2-2 6-2-6-6-2 6-2Z" fill="#9ced73" />
+    </>
+  ),
+  breathe: (
+    <>
+      <circle cx="15" cy="24" r="12" fill="#93e5ff" />
+      <circle cx="28" cy="10" r="7" fill="#a2f2d4" />
+      <circle cx="33" cy="26" r="4" fill="#ffaeaa" />
+      <path d="M9 22q1-4 6-4M26 9l2-2" stroke="white" />
+    </>
+  ),
+  chase: (
+    <>
+      <path d="M3 19L18 4M9 22l8-8M20 30l12-12M23 10l5-5" />
+      <circle cx="27" cy="25" r="11" fill="#ff794d" />
+      <path d="M22 23l4-4" stroke="white" />
+    </>
+  ),
+  disco: (
+    <>
+      <circle cx="20" cy="20" r="17" fill="#79dfff" />
+      <path d="M5 13h30v14H5Z" fill="#ff9a8a" />
+      <ellipse cx="20" cy="20" rx="7" ry="17" fill="#ffcf34" />
+      <path d="M6 13h28M6 27h28M3 20h34" />
+    </>
+  ),
+  heart: <path d="M20 36Q2 22 2 14C2 3 15 2 20 11C25 2 38 3 38 14Q38 22 20 36Z" fill="#ff595a" />,
+  star: <path d="M20 2l5 12 13 1-10 9 3 13-11-7-11 7 3-13-10-9 13-1Z" fill="#ffcf34" />,
+  rocket: (
+    <>
+      <path d="M11 24l-8-2 7-8 7 1M16 29l2 8 8-7-1-7M11 28l-4 5" fill="#ff6550" />
+      <path d="M11 22Q21 3 36 4Q37 19 18 29Z" fill="#8adaff" />
+      <circle cx="26" cy="14" r="4" fill="white" />
+    </>
+  ),
+  smiley: (
+    <>
+      <circle cx="20" cy="20" r="17" fill="#ffcf34" />
+      <path d="M14 13v4M26 13v4M11 23q9 14 18 0" />
+    </>
+  ),
+  crown: (
+    <>
+      <path d="M6 32L2 9l11 9 7-13 7 13 11-9-4 23Z" fill="#ffbd24" />
+      <path d="M6 27h28" />
+      <circle cx="20" cy="21" r="3" fill="#ff6251" />
+    </>
+  ),
+};
+
+function ToyIcon({ id }: { id: StudioAnimationId | StampId }) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 40 40"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      {PICTURES[id]}
+    </svg>
+  );
+}
+
+// A string of picnic lights reads in the same order as the four rows of keys.
+function bulbPosition(index: number, width: number, height: number) {
+  const t = (index + 0.5) / 16;
+  return { x: t * width, y: height * (0.35 + 0.29 * Math.sin(t * Math.PI)) };
+}
 
 const STAMP_ORDER: readonly StampId[] = ['heart', 'star', 'rocket', 'smiley', 'crown', 'rainbow'];
 const MUSIC_NOTES = ['♪', '♫', '♬', '★'] as const;
 
 function isValidRgb(v: unknown): v is RGB {
   return (
-    Array.isArray(v) &&
-    v.length === 3 &&
-    v.every((n) => typeof n === 'number' && Number.isFinite(n))
+    Array.isArray(v) && v.length === 3 && v.every((n) => typeof n === 'number' && Number.isFinite(n))
   );
 }
 
@@ -137,6 +246,9 @@ export function LightLab({
     safeLoadStorage<(SavedScene | null)[]>(STORAGE_KEY_SCENES, [null, null, null], isValidSceneSlots),
   );
   const [savedFlashSlot, setSavedFlashSlot] = useState<number | null>(null);
+  const flashTimer = useRef<number | undefined>(undefined);
+
+  useEffect(() => () => window.clearTimeout(flashTimer.current), []);
 
   const ripplesRef = useRef<StudioRipple[]>([]);
   const nextRippleIdRef = useRef(1);
@@ -169,12 +281,8 @@ export function LightLab({
     const canvas = canvasRef.current;
     const width = canvas ? canvas.clientWidth || 640 : 640;
     const height = canvas ? canvas.clientHeight || 156 : 156;
-    const col = uiIndex % 4;
-    const row = Math.floor(uiIndex / 4);
-    const cx = width * (0.16 + (col / 3) * 0.68);
-    const cy = height * (0.22 + (row / 3) * 0.56);
-    const brightRgb: RGB =
-      rgb[0] + rgb[1] + rgb[2] < 30 ? ([124, 245, 255] as const) : rgb;
+    const { x: cx, y: cy } = bulbPosition(uiIndex, width, height);
+    const brightRgb: RGB = rgb[0] + rgb[1] + rgb[2] < 30 ? ([124, 245, 255] as const) : rgb;
 
     ringsRef.current.push({
       x: cx,
@@ -324,41 +432,35 @@ export function LightLab({
           ctx.save();
           ctx.scale(dpr, dpr);
 
-          // Deep cosmic canvas fade
-          ctx.fillStyle = '#0e0b22';
+          ctx.fillStyle = '#a3e4f9';
           ctx.fillRect(0, 0, w, h);
-
-          // Mirror all 16 live Keybow LEDs as glowing ambient star-orbs on screen
-          const currentLeds = ledsRef.current;
+          const radius = Math.min(w / 44, h / 5);
+          ctx.strokeStyle = '#182e36';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
           for (let i = 0; i < 16; i++) {
-            const rgb = currentLeds[i] ?? ([0, 0, 0] as const);
-            const energy = (rgb[0] + rgb[1] + rgb[2]) / 765;
-            const col = i % 4;
-            const row = Math.floor(i / 4);
-            const ox = w * (0.16 + (col / 3) * 0.68);
-            const oy = h * (0.22 + (row / 3) * 0.56);
-            const pressedNow = pressedKeysRef.current.has(i);
-
-            if (energy > 0.03) {
-              const rad = (pressedNow ? 36 : 22) + energy * 22;
-              const grad = ctx.createRadialGradient(ox, oy, 2, ox, oy, rad);
-              grad.addColorStop(
-                0,
-                `rgba(${clampByte(rgb[0])}, ${clampByte(rgb[1])}, ${clampByte(rgb[2])}, ${(0.45 + energy * 0.4).toFixed(2)})`,
-              );
-              grad.addColorStop(1, `rgba(${clampByte(rgb[0])}, ${clampByte(rgb[1])}, ${clampByte(rgb[2])}, 0)`);
-              ctx.fillStyle = grad;
-              ctx.beginPath();
-              ctx.arc(ox, oy, rad, 0, Math.PI * 2);
-              ctx.fill();
-            } else {
-              // Subtle sleeping key star dot
-              ctx.fillStyle = 'rgba(184, 179, 222, 0.16)';
-              ctx.beginPath();
-              ctx.arc(ox, oy, 3, 0, Math.PI * 2);
-              ctx.fill();
-            }
+            const { x, y } = bulbPosition(i, w, h);
+            ctx.lineTo(x, y - radius);
           }
+          ctx.lineTo(w, 0);
+          ctx.stroke();
+          ledsRef.current.forEach((rgb, i) => {
+            const { x, y } = bulbPosition(i, w, h);
+            const lit = rgb[0] + rgb[1] + rgb[2] > 18;
+            const r = pressedKeysRef.current.has(i) ? radius * 1.32 : radius;
+            ctx.fillStyle = '#182e36';
+            ctx.fillRect(x - r * 0.44, y - r * 1.34, r * 0.88, r * 0.65);
+            ctx.fillStyle = lit ? rgbToCss(rgb) : '#deeff1';
+            ctx.beginPath();
+            ctx.arc(x, y, r, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = 'white';
+            ctx.beginPath();
+            ctx.arc(x - r * 0.32, y - r * 0.32, r * 0.21, 0, Math.PI * 2);
+            ctx.fill();
+          });
 
           // Expanding shockwave rings
           const nextRings: CanvasRing[] = [];
@@ -473,7 +575,8 @@ export function LightLab({
       return next;
     });
     setSavedFlashSlot(slotIdx);
-    window.setTimeout(() => setSavedFlashSlot((cur) => (cur === slotIdx ? null : cur)), 900);
+    window.clearTimeout(flashTimer.current);
+    flashTimer.current = window.setTimeout(() => setSavedFlashSlot(null), 1600);
     sound.play('bell');
     onMascotChange('cheering', '💾');
   };
@@ -487,308 +590,249 @@ export function LightLab({
     onMascotChange('excited', '⭐');
   };
 
-  const activeMeta = STUDIO_ANIMATIONS.find((a) => a.id === mode) ?? STUDIO_ANIMATIONS[0]!;
-
   return (
     <div className="ll-root">
-      {/* Live On-Screen Sparkle Visualizer Stage */}
       <div className="ll-visualizer-card" aria-label="Live Light Visualizer">
         <canvas ref={canvasRef} className="ll-visualizer-canvas" />
-        <div className="ll-visualizer-pill">
-          <span>{activeMeta.icon}</span>
-          <span>{activeMeta.label}</span>
-        </div>
+      </div>
+      <div className="ll-mode-grid" role="radiogroup" aria-label="Light Modes">
+        {STUDIO_ANIMATIONS.map((anim) => (
+          <button
+            key={anim.id}
+            type="button"
+            role="radio"
+            aria-checked={mode === anim.id}
+            className="ll-mode-btn"
+            onClick={() => handleSelectMode(anim.id)}
+          >
+            <ToyIcon id={anim.id} />
+            <span>{anim.label}</span>
+          </button>
+        ))}
       </div>
 
-      {/* 8 Visual Icon-First Mode Buttons */}
-      <div className="ll-card">
-        <div className="ll-mode-grid" role="radiogroup" aria-label="Light Modes">
-          {STUDIO_ANIMATIONS.map((anim) => {
-            const isActive = mode === anim.id;
-            return (
-              <button
-                key={anim.id}
-                type="button"
-                role="radio"
-                aria-checked={isActive}
-                className="ll-mode-btn"
-                data-active={isActive ? 'true' : 'false'}
-                style={
-                  isActive
-                    ? {
-                        borderColor: anim.accent,
-                        boxShadow: `0 0 18px ${anim.accent}55`,
-                      }
-                    : undefined
-                }
-                onClick={() => handleSelectMode(anim.id)}
-              >
-                <span className="ll-mode-icon" aria-hidden="true">
-                  {anim.icon}
-                </span>
-                <span>{anim.label}</span>
-              </button>
-            );
-          })}
+      {mode === 'piano' && (
+        <div className="ll-piano-instruments" role="group" aria-label="Piano Instrument">
+          {PIANO_INSTRUMENTS.map(({ id, label, Icon }) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={pianoStyle === id}
+              className="ll-pill-btn"
+              onClick={() => {
+                setPianoStyle(id);
+                sound.playNote(5, id);
+              }}
+            >
+              <Icon size={20} />
+              <span>{label}</span>
+            </button>
+          ))}
         </div>
+      )}
 
-        {/* Glow Piano Instrument Switcher */}
-        {mode === 'piano' && (
-          <div className="ll-piano-instruments" role="group" aria-label="Piano Instrument">
-            {PIANO_INSTRUMENTS.map((inst) => (
+      <div className="ll-swatch-row" role="radiogroup" aria-label="Brush Colors">
+        {STUDIO_SWATCHES.map((swatch) => {
+          const selected = swatch.rgb.every((channel, i) => activeColor[i] === channel);
+          return (
+            <button
+              key={swatch.id}
+              type="button"
+              role="radio"
+              aria-checked={selected}
+              aria-label={swatch.name}
+              title={swatch.name}
+              className="ll-swatch"
+              onClick={() => {
+                setActiveColor(swatch.rgb);
+                sound.play('tap', 6);
+              }}
+            >
+              {swatch.isEraser ? (
+                <Eraser size={32} fill="#ffafa4" />
+              ) : (
+                <svg
+                  viewBox="0 0 44 72"
+                  aria-hidden="true"
+                  stroke="currentColor"
+                  strokeWidth="3"
+                  strokeLinejoin="round"
+                  fill={rgbToCss(swatch.rgb)}
+                >
+                  <path d="M5 69V24L18 4Q22 1 26 4L39 24V69Z" />
+                  <path d="M5 24h34M5 58h34" />
+                  <path d="M12 31v19" stroke="white" opacity=".65" strokeLinecap="round" />
+                  <path d="M12 13h20L39 24H5Z" fill="white" opacity=".48" stroke="none" />
+                  {selected && (
+                    <path d="M13 41l7 7 11-14" fill="none" strokeWidth="5" strokeLinecap="round" />
+                  )}
+                </svg>
+              )}
+            </button>
+          );
+        })}
+        <button
+          type="button"
+          className="ll-swatch"
+          aria-label="Custom Rainbow Color"
+          aria-expanded={showMixer}
+          title="Mix Custom Color"
+          onClick={() => {
+            setShowMixer((v) => !v);
+            sound.play('pop');
+          }}
+        >
+          <Palette size={32} fill={rgbToCss(activeColor)} />
+        </button>
+      </div>
+      {showMixer && (
+        <div className="ll-mixer-box">
+          <div aria-hidden="true">
+            {Array.from({ length: 24 }, (_, i) => (
+              <span key={i} style={{ background: rgbToCss(hslToRgb(i * 15, 0.96, 0.54)) }} />
+            ))}
+          </div>
+          <input
+            type="range"
+            min={0}
+            max={359}
+            value={customHue}
+            aria-label="Rainbow Hue Slider"
+            className="ll-hue-slider"
+            onChange={(e) => {
+              const h = Number(e.target.value);
+              setCustomHue(h);
+              setActiveColor(hslToRgb(h, 0.96, 0.54));
+            }}
+          />
+        </div>
+      )}
+
+      <div className="ll-tools">
+        <button type="button" className="ll-action-btn" onClick={handlePaintAll}>
+          <PaintBucket size={23} fill={rgbToCss(activeColor)} />
+          <span>Fill All</span>
+        </button>
+        <button type="button" className="ll-action-btn" onClick={handleClearAll}>
+          <Trash2 size={22} />
+          <span>Clear</span>
+        </button>
+        <label className="ll-slider-panel">
+          <Sun
+            size={22}
+            fill="#ffcf34"
+            style={{
+              transform: `scale(${0.85 + (brightness / 100) * 0.3})`,
+              transition: 'transform 120ms ease',
+            }}
+          />
+          <input
+            type="range"
+            min={5}
+            max={100}
+            value={brightness}
+            aria-label="LED Brightness"
+            className="ll-range"
+            onChange={(e) => onBrightnessChange(Number(e.target.value))}
+          />
+          <span className="ll-slider-value">{brightness}%</span>
+        </label>
+
+        <label className="ll-slider-panel">
+          <Zap size={22} fill="#ff8e4e" />
+          <input
+            type="range"
+            min={0.3}
+            max={2.4}
+            step={0.1}
+            value={speed}
+            aria-label="Animation Speed"
+            className="ll-range"
+            onChange={(e) => setSpeed(Number(e.target.value))}
+          />
+          <span className="ll-slider-value">{speed.toFixed(1)}×</span>
+        </label>
+      </div>
+
+      <div className="ll-bottom-row">
+        <section className="ll-stamps">
+          <h3>
+            <Stamp size={20} /> Stamps
+          </h3>
+          <div className="ll-stamp-grid">
+            {STAMP_ORDER.map((id) => (
               <button
-                key={inst.id}
+                key={id}
                 type="button"
-                className="ll-pill-btn"
-                data-active={pianoStyle === inst.id ? 'true' : 'false'}
-                onClick={() => {
-                  setPianoStyle(inst.id);
-                  sound.playNote(5, inst.id);
-                }}
+                className="ll-stamp-btn"
+                aria-label={`Stamp ${PIXEL_STAMPS[id].label}`}
+                title={PIXEL_STAMPS[id].label}
+                onClick={() => handleApplyStamp(id)}
               >
-                <span>{inst.icon}</span>
-                <span>{inst.label}</span>
+                <ToyIcon id={id} />
               </button>
             ))}
           </div>
-        )}
-      </div>
+        </section>
 
-      {/* Vivid Swatch Palette + Paint All / Clear + Expandable Hue Mixer */}
-      <div className="ll-card">
-        <div className="ll-swatch-row" role="radiogroup" aria-label="Brush Colors">
-          {STUDIO_SWATCHES.map((swatch) => {
-            const isSelected =
-              activeColor[0] === swatch.rgb[0] &&
-              activeColor[1] === swatch.rgb[1] &&
-              activeColor[2] === swatch.rgb[2];
-            return (
-              <button
-                key={swatch.id}
-                type="button"
-                role="radio"
-                aria-checked={isSelected}
-                aria-label={swatch.name}
-                title={swatch.name}
-                className="ll-swatch"
-                data-active={isSelected ? 'true' : 'false'}
-                style={{
-                  background: swatch.isEraser
-                    ? 'linear-gradient(135deg, #2b2749 0%, #151229 100%)'
-                    : rgbToCss(swatch.rgb),
-                  boxShadow:
-                    !swatch.isEraser && !isSelected
-                      ? `0 4px 12px rgba(${swatch.rgb[0]}, ${swatch.rgb[1]}, ${swatch.rgb[2]}, 0.35)`
-                      : undefined,
-                }}
-                onClick={() => {
-                  setActiveColor(swatch.rgb);
-                  sound.play('tap', 6);
-                }}
-              >
-                {swatch.isEraser && <Eraser size={20} color="#d7d2ff" />}
-              </button>
-            );
-          })}
-
-          <button
-            type="button"
-            className="ll-swatch"
-            aria-label="Custom Rainbow Color"
-            aria-expanded={showMixer}
-            title="Mix Custom Color"
-            style={{
-              background:
-                'conic-gradient(#ff4878, #ffd24c, #49e67c, #38e2c4, #5c8dff, #c76bff, #ff4878)',
-            }}
-            onClick={() => {
-              setShowMixer((v) => !v);
-              sound.play('pop');
-            }}
-          >
-            <Palette size={20} color="#131126" strokeWidth={2.5} />
-          </button>
-        </div>
-
-        {showMixer && (
-          <div className="ll-mixer-box">
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-              <span
-                style={{
-                  width: 34,
-                  height: 34,
-                  borderRadius: '50%',
-                  background: rgbToCss(activeColor),
-                  border: '2px solid #fff',
-                  flexShrink: 0,
-                }}
-              />
-              <input
-                type="range"
-                min={0}
-                max={359}
-                value={customHue}
-                aria-label="Rainbow Hue Slider"
-                className="ll-hue-slider"
-                onChange={(e) => {
-                  const h = Number(e.target.value);
-                  setCustomHue(h);
-                  setActiveColor(hslToRgb(h, 0.96, 0.54));
-                }}
-              />
-            </div>
-          </div>
-        )}
-
-        <div className="ll-action-row">
-          <button type="button" className="ll-action-btn" onClick={handlePaintAll}>
-            <PaintBucket size={18} color="#38e2c4" />
-            <span>Fill All</span>
-          </button>
-          <button type="button" className="ll-action-btn" onClick={handleClearAll}>
-            <Trash2 size={18} color="#ff5ca8" />
-            <span>Clear</span>
-          </button>
-        </div>
-
-        {/* Brightness & Speed Tactile Sliders */}
-        <div className="ll-sliders-grid">
-          <label className="ll-slider-panel">
-            <Sun
-              size={22}
-              color="#ffd24c"
-              style={{
-                transform: `scale(${0.85 + (brightness / 100) * 0.3})`,
-                transition: 'transform 120ms ease',
-              }}
-            />
-            <input
-              type="range"
-              min={5}
-              max={100}
-              value={brightness}
-              aria-label="LED Brightness"
-              className="ll-range"
-              onChange={(e) => onBrightnessChange(Number(e.target.value))}
-            />
-            <span className="ll-slider-value">{brightness}%</span>
-          </label>
-
-          <label className="ll-slider-panel">
-            <Zap size={22} color="#38e2c4" />
-            <input
-              type="range"
-              min={0.3}
-              max={2.4}
-              step={0.1}
-              value={speed}
-              aria-label="Animation Speed"
-              className="ll-range"
-              onChange={(e) => setSpeed(Number(e.target.value))}
-            />
-            <span className="ll-slider-value">{speed.toFixed(1)}×</span>
-          </label>
-        </div>
-      </div>
-
-      {/* 1-Tap Pixel Stamps + 3 Saved Favorite Scene Slots */}
-      <div className="ll-bottom-row">
-        <div className="ll-card">
-          <div className="ll-section-label">
-            <Sparkles size={14} color="#ffd24c" />
-            <span>Stamps</span>
-          </div>
-          <div className="ll-stamp-grid">
-            {STAMP_ORDER.map((id) => {
-              const st = PIXEL_STAMPS[id];
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  className="ll-stamp-btn"
-                  aria-label={`Stamp ${st.label}`}
-                  title={st.label}
-                  onClick={() => handleApplyStamp(id)}
-                >
-                  <span>{st.icon}</span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        <div className="ll-card">
-          <div className="ll-section-label">
-            <Save size={14} color="#38e2c4" />
-            <span>My Favorites</span>
-          </div>
+        <section className="ll-favorites">
+          <h3>
+            <Star size={20} fill="#ffcf34" /> My Favorites
+            <span role="status">{savedFlashSlot !== null && 'Saved!'}</span>
+          </h3>
           <div className="ll-slots-row">
-            {[0, 1, 2].map((slotIdx) => {
-              const saved = savedScenes[slotIdx];
-              const isFlashing = savedFlashSlot === slotIdx;
+            {savedScenes.map((saved, slotIdx) => {
+              const saveLabel = `Save to Favorite ${slotIdx + 1}`;
+              const loadLabel = `Load Favorite ${slotIdx + 1}`;
+              const flashing = savedFlashSlot === slotIdx;
               return (
-                <div
-                  key={slotIdx}
-                  className="ll-slot-card"
-                  style={
-                    isFlashing
-                      ? { borderColor: '#49e67c', boxShadow: '0 0 14px rgba(73,230,124,0.45)' }
-                      : undefined
-                  }
-                >
+                <div key={slotIdx} className="ll-slot-card" data-saved={flashing}>
                   <button
                     type="button"
                     className="ll-mini-grid"
                     onClick={() => (saved ? handleLoadSlot(slotIdx) : handleSaveSlot(slotIdx))}
-                    aria-label={saved ? `Load Favorite ${slotIdx + 1}` : `Save to Favorite ${slotIdx + 1}`}
-                    title={saved ? `Load Favorite ${slotIdx + 1}` : 'Tap to save current lights here!'}
+                    aria-label={saved ? loadLabel : saveLabel}
+                    title={saved ? loadLabel : saveLabel}
                   >
-                    {Array.from({ length: 16 }, (_, k) => {
-                      const c = saved?.frame[k] ?? ([22, 19, 44] as const);
-                      const isLit = c[0] + c[1] + c[2] > 18;
-                      return (
+                    {saved ? (
+                      saved.frame.map((c, k) => (
                         <span
                           key={k}
                           className="ll-mini-dot"
-                          style={{
-                            background: isLit ? rgbToCss(c) : '#211d40',
-                          }}
+                          style={{ background: c[0] + c[1] + c[2] > 18 ? rgbToCss(c) : '#405661' }}
                         />
-                      );
-                    })}
+                      ))
+                    ) : (
+                      <Plus size={32} strokeWidth={3} />
+                    )}
                   </button>
-                  <div className="ll-slot-actions">
-                    <button
-                      type="button"
-                      className="ll-slot-tiny-btn"
-                      onClick={() => handleSaveSlot(slotIdx)}
-                      aria-label={`Save to Favorite ${slotIdx + 1}`}
-                      title="Save current lights here"
-                      style={
-                        isFlashing
-                          ? { background: '#49e67c', color: '#101022', borderColor: '#49e67c', width: 'auto', padding: '0 8px', fontSize: 11, fontWeight: 900 }
-                          : undefined
-                      }
-                    >
-                      {isFlashing ? '✓ Saved!' : <Save size={14} />}
-                    </button>
-                    {saved && (
+                  {saved && (
+                    <div className="ll-slot-actions">
+                      <button
+                        type="button"
+                        className="ll-slot-tiny-btn"
+                        onClick={() => handleSaveSlot(slotIdx)}
+                        aria-label={saveLabel}
+                        title={saveLabel}
+                      >
+                        {flashing ? <Check size={20} /> : <Save size={18} />}
+                      </button>
                       <button
                         type="button"
                         className="ll-slot-tiny-btn"
                         onClick={() => handleLoadSlot(slotIdx)}
                         aria-label={`Open Favorite ${slotIdx + 1}`}
-                        title="Load this favorite"
+                        title={loadLabel}
                       >
-                        <FolderOpen size={14} />
+                        <FolderOpen size={18} />
                       </button>
-                    )}
-                  </div>
+                    </div>
+                  )}
                 </div>
               );
             })}
           </div>
-        </div>
+        </section>
       </div>
     </div>
   );
