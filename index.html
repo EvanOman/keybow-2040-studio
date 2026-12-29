@@ -3,16 +3,16 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23182e36'/%3E%3Crect x='5' y='5' width='9' height='9' rx='2.5' fill='%23ff6449'/%3E%3Crect x='18' y='5' width='9' height='9' rx='2.5' fill='%23ffcf34'/%3E%3Crect x='5' y='18' width='9' height='9' rx='2.5' fill='%2360dfac'/%3E%3Crect x='18' y='18' width='9' height='9' rx='2.5' fill='%2363baff'/%3E%3C/svg%3E" />
-    <title>Keybow Wonder Studio</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23192328'/%3E%3Crect x='5' y='5' width='9' height='9' rx='2.5' fill='%23ff592d'/%3E%3Crect x='18' y='5' width='9' height='9' rx='2.5' fill='%23ffcf34'/%3E%3Crect x='5' y='18' width='9' height='9' rx='2.5' fill='%23c0f444'/%3E%3Crect x='18' y='18' width='9' height='9' rx='2.5' fill='%2344e2f0'/%3E%3C/svg%3E" />
+    <title>Keybow 2040 Studio</title>
     <style>
       html, body, #root {
         margin: 0;
         padding: 0;
         min-height: 100vh;
-        background: #fff6de;
-        color: #182e36;
-        font-family: "SF Pro Rounded", "Hiragino Maru Gothic ProN", ui-rounded, "Arial Rounded MT Bold", "Lato", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        background: #e2e6e4;
+        color: #192328;
+        font-family: "Helvetica Neue", "Inter", "Arial", system-ui, sans-serif;
       }
       #boot-fallback {
         display: none;
@@ -21,8 +21,8 @@
         align-items: center;
         justify-content: center;
         padding: 24px;
-        background: #fff6de;
-        color: #182e36;
+        background: #e2e6e4;
+        color: #192328;
         z-index: 9999;
         text-align: center;
       }
@@ -33,16 +33,16 @@
         max-width: 440px;
         padding: 24px;
         border-radius: 20px;
-        background: #fffdf1;
-        border: 2px solid #182e36;
+        background: #f7f7f1;
+        border: 2px solid #192328;
       }
       .boot-btn {
         margin-top: 12px;
         padding: 10px 18px;
         border-radius: 12px;
         border: none;
-        background: #60dfac;
-        color: #182e36;
+        background: #c0f444;
+        color: #192328;
         font-weight: 800;
         cursor: pointer;
       }
@@ -52,7 +52,7 @@
     <div id="root"></div>
     <div id="boot-fallback" role="alert">
       <div class="boot-card">
-        <h2>Keybow Wonder Studio is waking up...</h2>
+        <h2>Keybow 2040 Studio is waking up...</h2>
         <p id="boot-error-msg">Something interrupted startup. Tap below to reset local settings and reload.</p>
         <button class="boot-btn" onclick="try{localStorage.clear();}catch(e){} location.reload();">Reset &amp; Reload</button>
       </div>

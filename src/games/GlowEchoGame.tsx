@@ -2,13 +2,7 @@ import { GamePicture } from './GamePicture';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Eye, Hand, Heart, Play, RotateCcw, Trophy, X } from 'lucide-react';
 import type { MiniGameProps } from '../shared/gameTypes';
-import {
-  hslToRgb,
-  makeBlankFrame,
-  rgbToCss,
-  safeLoadStorage,
-  safeSaveStorage,
-} from '../shared/types';
+import { hslToRgb, makeBlankFrame, rgbToCss, safeLoadStorage, safeSaveStorage } from '../shared/types';
 import {
   appendEchoStep,
   type EchoRecord,
@@ -82,9 +76,7 @@ export function GlowEchoGame({ runtime }: MiniGameProps) {
 
       runtime.setMascot(
         'thinking',
-        isRetry
-          ? 'Let’s watch again together! 👀'
-          : `Watch ${seq.length} firefl${seq.length === 1 ? 'y' : 'ies'}! 👀`,
+        isRetry ? 'Watch the replay.' : `Watch ${seq.length} firefl${seq.length === 1 ? 'y' : 'ies'}!`,
       );
 
       const stepMs = Math.max(460, 740 - seq.length * 24);
@@ -113,7 +105,7 @@ export function GlowEchoGame({ runtime }: MiniGameProps) {
         () => {
           phaseRef.current = 'copying';
           setPhase('copying');
-          runtime.setMascot('excited', 'Your turn! Copy the glow! 👆');
+          runtime.setMascot('excited', 'Copy the sequence.');
         },
         420 + seq.length * stepMs,
       );
@@ -161,14 +153,14 @@ export function GlowEchoGame({ runtime }: MiniGameProps) {
           phaseRef.current = 'gameover';
           setPhase('gameover');
           const completed = Math.max(0, seqRef.current.length - 1);
-          runtime.setMascot('happy', `Awesome! You sang ${completed} notes! 🎵`);
+          runtime.setMascot('happy', `${completed} notes matched!`);
           schedule(() => {
             setWrongKey(null);
             lightSingleKey(null);
           }, 600);
         } else {
           // Gentle mercy replay of the current sequence!
-          runtime.setMascot('oops', 'Oops! Watch one more time! 💖');
+          runtime.setMascot('oops', 'Try again. Watch first.');
           schedule(() => {
             setWrongKey(null);
             playSequence(seqRef.current, true);
@@ -203,7 +195,7 @@ export function GlowEchoGame({ runtime }: MiniGameProps) {
       setInputIndex(clearedRound);
 
       runtime.sound.play('sparkle');
-      runtime.setMascot('cheering', `Round ${clearedRound} glowing! ✨`);
+      runtime.setMascot('cheering', `Round ${clearedRound} cleared!`);
       if (clearedRound >= 3) {
         runtime.triggerConfetti();
       }
@@ -239,7 +231,7 @@ export function GlowEchoGame({ runtime }: MiniGameProps) {
   // Idle firefly twinkle
   useEffect(() => {
     if (phase !== 'idle') return;
-    runtime.setMascot('happy', 'Watch & copy the musical fireflies! 🎵');
+    runtime.setMascot('happy', 'Watch, then repeat.');
     const frame = makeBlankFrame();
     for (let i = 0; i < 16; i++) {
       const [r, g, b] = fireflyRgb(i);
@@ -278,7 +270,7 @@ export function GlowEchoGame({ runtime }: MiniGameProps) {
               Copy!
             </>
           ) : phase === 'celebrating' ? (
-            'Yay!'
+            'Matched!'
           ) : phase === 'gameover' ? (
             `Reached Round ${sequence.length}!`
           ) : (
@@ -303,6 +295,7 @@ export function GlowEchoGame({ runtime }: MiniGameProps) {
         {sequence.map((key, i) => (
           <span
             key={i}
+            data-matched={i < inputIndex}
             style={{ background: i < inputIndex ? rgbToCss(fireflyRgb(key)) : undefined }}
           />
         ))}

@@ -2,6 +2,8 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   Bot,
   CircleHelp,
+  CircuitBoard,
+  SlidersHorizontal,
   Dice5,
   Drum,
   Grid2X2,
@@ -255,7 +257,7 @@ const PALETTE_ITEMS: readonly PaletteItemDef[] = [
   // Fun & Score
   {
     id: 'act_confetti',
-    label: 'Confetti Party!',
+    label: 'Confetti',
     icon: <PartyPopper fill="white" />,
     category: 'fun',
     createNode: () => ({ id: makeBlockId('blk'), kind: 'confetti' }),
@@ -444,6 +446,16 @@ export function MagicBlocks({
   );
   const [isRunning, setIsRunning] = useState(false);
   const [activeBlockId, setActiveBlockId] = useState<string | null>(null);
+  // Immediate operations can finish in one browser frame. Latch their indicator
+  // lamps briefly, independently of the runner's actual timing.
+  const [pulse, setPulse] = useState<ReadonlySet<string>>(() => new Set());
+  const hasPulse = pulse.size > 0;
+  useEffect(() => {
+    if (!hasPulse) return;
+    const timer = window.setTimeout(() => setPulse(new Set()), 220);
+    return () => window.clearTimeout(timer);
+  }, [hasPulse]);
+  const isLit = (id: string) => activeBlockId === id || pulse.has(id);
   const [score, setScore] = useState(0);
   const [category, setCategory] = useState<PaletteCategory>('lights');
   const [drawer, setDrawer] = useState<DrawerTab>('none');
@@ -488,7 +500,12 @@ export function MagicBlocks({
       onMascotChange: (mood, badge) => callbacksRef.current.onMascotChange(mood, badge),
       onConfetti: () => callbacksRef.current.onConfetti(),
       getPressedKeys: () => callbacksRef.current.getPressedKeys(),
-      onActiveBlock: (blockId) => setActiveBlockId(blockId),
+      onActiveBlock: (blockId) => {
+        setActiveBlockId(blockId);
+        if (blockId !== null) {
+          setPulse((ids) => (ids.has(blockId) ? ids : new Set(ids).add(blockId)));
+        }
+      },
       onScoreChange: (nextScore) => setScore(nextScore),
     });
   }
@@ -532,15 +549,16 @@ export function MagicBlocks({
       runnerRef.current?.stop();
       setIsRunning(false);
       setActiveBlockId(null);
+      setPulse(new Set());
       onFrameChange(makeBlankFrame());
       sound.play('pop');
-      onMascotChange('happy', '⏹️');
+      onMascotChange('happy', 'Stopped');
     } else {
       sound.unlock();
       sound.play('sparkle');
       setIsRunning(true);
       runnerRef.current?.start(program);
-      onMascotChange('excited', '▶️');
+      onMascotChange('excited', 'Running');
     }
   }, [isRunning, program, onFrameChange, sound, onMascotChange]);
 
@@ -644,7 +662,7 @@ export function MagicBlocks({
     setInsertTarget({ kind: 'rule', ruleId: cloned.rules[0]?.id ?? '' });
     setDrawer('none');
     sound.play('cheer');
-    onMascotChange('cheering', cloned.icon ?? '✨');
+    onMascotChange('cheering', cloned.name);
   };
 
   const pythonCode = useMemo(() => exportProgramToCircuitPython(program), [program]);
@@ -682,11 +700,11 @@ export function MagicBlocks({
     setProgram(res.program);
     setJsonFeedback({ ok: true, msg: `Loaded "${res.program.name}"!` });
     sound.play('cheer');
-    onMascotChange('cheering', '📦');
+    onMascotChange('cheering', 'Program loaded');
   };
 
   const renderBlockNode = (ruleId: string, node: BlockNode) => {
-    const isActive = activeBlockId === node.id;
+    const isActive = isLit(node.id);
     const catCls = blockCategoryClass(node.kind);
 
     const onDragStart = (ev: React.DragEvent) => {
@@ -1010,7 +1028,7 @@ export function MagicBlocks({
 
         {node.kind === 'clear_all' && (
           <span>
-            <Moon fill="white" /> Turn All Lights Off
+            <Moon fill="white" /> Lights Off
           </span>
         )}
 
@@ -1051,7 +1069,7 @@ export function MagicBlocks({
             return (
               <>
                 <span>
-                  <Bot fill="white" /> Beep Feels
+                  <Bot fill="white" /> Beep
                 </span>
                 <button
                   type="button"
@@ -1076,7 +1094,7 @@ export function MagicBlocks({
 
         {node.kind === 'confetti' && (
           <span>
-            <PartyPopper fill="white" /> Shoot Confetti!
+            <PartyPopper fill="white" /> Confetti
           </span>
         )}
 
@@ -1096,7 +1114,7 @@ export function MagicBlocks({
                 })
               }
             >
-              {node.ms === 200 ? 'Quick (0.2s)' : node.ms === 500 ? 'Half (0.5s)' : '1 Sec'}
+              {node.ms === 200 ? '0.2 s' : node.ms === 500 ? '0.5 s' : '1.0 s'}
             </button>
           </>
         )}
@@ -1162,10 +1180,10 @@ export function MagicBlocks({
             aria-label="Recipes"
             title="Recipes"
             className="mb-tool-btn"
-            data-active={drawer === 'recipes' ? 'true' : 'false'}
+            aria-expanded={drawer === 'recipes'}
             onClick={() => setDrawer((d) => (d === 'recipes' ? 'none' : 'recipes'))}
           >
-            <Sparkles size={16} />
+            <SlidersHorizontal size={18} />
             <span>Recipes</span>
           </button>
 
@@ -1174,7 +1192,7 @@ export function MagicBlocks({
             aria-label="Python"
             title="Python"
             className="mb-tool-btn"
-            data-active={drawer === 'python' ? 'true' : 'false'}
+            aria-expanded={drawer === 'python'}
             onClick={() => setDrawer((d) => (d === 'python' ? 'none' : 'python'))}
           >
             <Code2 size={16} />
@@ -1186,7 +1204,7 @@ export function MagicBlocks({
             aria-label="Save / Load"
             title="Save / Load"
             className="mb-tool-btn"
-            data-active={drawer === 'json' ? 'true' : 'false'}
+            aria-expanded={drawer === 'json'}
             onClick={() => {
               setJsonFeedback(null);
               setJsonInput(serializeProgram(program));
@@ -1205,7 +1223,7 @@ export function MagicBlocks({
           <div className="mb-drawer-head">
             <span className="mb-drawer-title">
               <Sparkles size={18} />
-              <span>Magic Recipes</span>
+              <span>Recipes</span>
             </span>
             <button
               type="button"
@@ -1337,7 +1355,7 @@ export function MagicBlocks({
       <div className="mb-layout">
         {/* Visual Block Drawer */}
         <aside className="mb-palette" aria-label="Block Drawer">
-          <div className="mb-cat-tabs" role="tablist">
+          <div className="mb-cat-tabs" role="tablist" aria-label="Block categories">
             {CATEGORY_META.map((cat) => (
               <button
                 key={cat.id}
@@ -1371,7 +1389,7 @@ export function MagicBlocks({
                 }}
                 onClick={() => addFromPalette(item)}
               >
-                {item.icon}
+                <span className="mb-palette-symbol">{item.icon}</span>
                 <span>{item.label}</span>
                 <span className="mb-palette-plus" aria-hidden="true">
                   <Plus size={15} />
@@ -1383,14 +1401,20 @@ export function MagicBlocks({
 
         {/* Interlocking Rule Canvas */}
         <section className="mb-workspace" aria-label="Magic Blocks Workspace">
+          <div className="mb-monitor">
+            <CircuitBoard size={20} />
+            <span>Magic Blocks</span>
+            <span role="status">{isRunning ? 'Live' : 'Ready'}</span>
+          </div>
           {program.rules.map((rule) => {
             const isSelected = insertTarget.kind === 'rule' && insertTarget.ruleId === rule.id;
-            const hatActive = activeBlockId === rule.hat.id;
+            const hatActive = isLit(rule.hat.id);
 
             return (
               <div
                 key={rule.id}
                 className="mb-rule-stack"
+                data-multiple={program.rules.length > 1}
                 data-selected={isSelected ? 'true' : 'false'}
                 onClick={() => {
                   if (insertTarget.ruleId !== rule.id || insertTarget.kind !== 'rule') {
@@ -1408,7 +1432,7 @@ export function MagicBlocks({
                   }
                 }}
               >
-                {/* Yellow Event Hat Block */}
+                {/* Rule trigger */}
                 <div className={`mb-block mb-block-hat${hatActive ? ' mb-block-active' : ''}`}>
                   {rule.hat.kind === 'when_key' && (
                     <>
@@ -1472,10 +1496,10 @@ export function MagicBlocks({
                         }}
                       >
                         {rule.hat.intervalMs === 250
-                          ? 'Fast (0.25s)'
+                          ? '0.25 s'
                           : rule.hat.intervalMs === 500
-                            ? 'Medium (0.5s)'
-                            : 'Slow (1s)'}
+                            ? '0.5 s'
+                            : '1.0 s'}
                       </button>
                     </>
                   )}
@@ -1538,7 +1562,7 @@ export function MagicBlocks({
             </button>
             {picker.kind === 'key' && (
               <>
-                <div style={{ fontWeight: 900, fontSize: 16 }}>Tap a Keybow Button!</div>
+                <div style={{ fontWeight: 900, fontSize: 16 }}>Choose a key</div>
                 <div className="mb-picker-grid">
                   {Array.from({ length: 16 }, (_, idx) => (
                     <button
@@ -1577,7 +1601,7 @@ export function MagicBlocks({
 
             {picker.kind === 'color' && (
               <>
-                <div style={{ fontWeight: 900, fontSize: 16 }}>Pick a Glow Color!</div>
+                <div style={{ fontWeight: 900, fontSize: 16 }}>LED color</div>
                 <div className="mb-picker-swatches">
                   {BLOCK_COLORS.map((c) => (
                     <button
@@ -1616,7 +1640,7 @@ export function MagicBlocks({
 
             {picker.kind === 'sound' && (
               <>
-                <div style={{ fontWeight: 900, fontSize: 16 }}>Pick a Silly Sound!</div>
+                <div style={{ fontWeight: 900, fontSize: 16 }}>Choose a sound</div>
                 <div className="mb-picker-options">
                   {BLOCK_SOUND_OPTIONS.map((opt) => (
                     <button
@@ -1639,7 +1663,7 @@ export function MagicBlocks({
 
             {picker.kind === 'mood' && (
               <>
-                <div style={{ fontWeight: 900, fontSize: 16 }}>Pick Beep&apos;s Mood!</div>
+                <div style={{ fontWeight: 900, fontSize: 16 }}>Beep’s expression</div>
                 <div className="mb-picker-options">
                   {BLOCK_MOOD_OPTIONS.map((opt) => (
                     <button

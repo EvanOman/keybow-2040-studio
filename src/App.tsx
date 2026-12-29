@@ -4,8 +4,9 @@ import {
   Gamepad2,
   Home,
   Pointer,
+  ArrowUpRight,
   Keyboard,
-  Palette,
+  Lightbulb,
   Plug,
   Volume2,
   VolumeX,
@@ -59,16 +60,17 @@ interface StudioPrefs {
 
 const PREFS_STORAGE_KEY = 'keybow_studio_prefs_v1';
 
+const VOICES = ['marimba', 'synth', 'bell', 'bass'] as const;
 const KEY_COLORS: RGB[] = [
-  [255, 92, 69],
+  [255, 79, 42],
   [255, 154, 47],
   [255, 217, 57],
-  [180, 228, 76],
-  [69, 217, 140],
-  [51, 211, 197],
-  [76, 187, 255],
-  [90, 139, 252],
-  [255, 132, 171],
+  [184, 247, 44],
+  [57, 236, 121],
+  [31, 228, 209],
+  [67, 202, 255],
+  [89, 140, 255],
+  [255, 98, 127],
 ];
 
 const DEFAULT_PREFS: StudioPrefs = {
@@ -110,7 +112,10 @@ export function App() {
   const [mascotMood, setMascotMood] = useState<MascotMood>('happy');
   const [mascotBadge, setMascotBadge] = useState<string | undefined>('✨');
   const [mascotAccent, setMascotAccent] = useState<RGB>([255, 89, 47]);
-  const [note, setNote] = useState(0);
+  const [voice, setVoice] = useState<(typeof VOICES)[number]>('marimba');
+  const voiceRef = useRef(voice);
+  voiceRef.current = voice;
+  const [note, setNote] = useState<{ keyIndex: number; serial: number }>();
   const [disconnectNotice, setDisconnectNotice] = useState<string | null>(null);
 
   const confettiRef = useRef<ConfettiCanvasHandle | null>(null);
@@ -232,11 +237,10 @@ export function App() {
           startMs: typeof performance !== 'undefined' ? performance.now() : Date.now(),
           hue,
         };
-        setNote((n) => n + 1);
+        setNote((previous) => ({ keyIndex: uiIndex, serial: (previous?.serial ?? 0) + 1 }));
         setMascotAccent(rgb);
         setMascotMood('excited');
-        setMascotBadge('🎵');
-        soundEngine.playNote(uiIndex, 'marimba');
+        soundEngine.playNote(uiIndex, voiceRef.current);
       }
 
       for (const cb of keySubscribersRef.current) {
@@ -474,21 +478,24 @@ export function App() {
     (nextMode: StudioMode) => {
       soundEngine.unlock();
       soundEngine.play('pop');
+      if (nextMode === modeRef.current) return;
       setMode(nextMode);
       if (nextMode !== 'arcade') {
         setActiveGameId(null);
       }
       if (nextMode === 'home') {
-        setMascot('happy', '✨');
+        setMascot('happy');
       } else if (nextMode === 'lights') {
-        setMascot('happy', '🎨');
+        setMascot('happy', 'Pick a color. Tap a key.');
       } else if (nextMode === 'arcade') {
-        setMascot('excited', '🎮');
+        setMascot('excited', 'Pick a game');
       } else if (nextMode === 'blocks') {
-        setMascot('thinking', '🧩');
+        // A stopped program has no output. Don't show leftover notes or a paint scene.
+        applyFrame(makeBlankFrame());
+        setMascot('thinking', 'Press RUN to start.');
       }
     },
-    [setMascot],
+    [applyFrame, setMascot],
   );
 
   // Connection drawer handlers
@@ -532,7 +539,9 @@ export function App() {
       ? 'Reconnect'
       : snapshot.transport === 'chaos-mock'
         ? 'Chaos Sim'
-        : 'Keybow';
+        : snapshot.isSimulated
+          ? 'Simulator'
+          : 'Keybow';
 
   return (
     <div className="studio-shell" data-mode={mode}>
@@ -543,7 +552,7 @@ export function App() {
           type="button"
           className="brand-btn"
           onClick={() => handleOpenMode('home')}
-          aria-label="Keybow Wonder Studio Home"
+          aria-label="Keybow Studio Home"
         >
           <span className="brand-badge" aria-hidden="true">
             <i />
@@ -567,7 +576,7 @@ export function App() {
               className={`mode-nav-btn ${mode === 'lights' ? 'active' : ''}`}
               onClick={() => handleOpenMode('lights')}
             >
-              <Palette size={21} />
+              <Lightbulb size={21} />
               <span>Lights</span>
             </button>
             <button
@@ -632,17 +641,28 @@ export function App() {
         <main className="front-door">
           <section className="hero-stage" aria-label="Interactive Keybow Preview">
             <div className="hero-mascot-col">
+              <div className="faceplate" aria-hidden="true">
+                <span>
+                  KB<span>–</span>2040
+                </span>
+                <span className="speaker">
+                  {Array.from({ length: 12 }, (_, i) => (
+                    <i key={i} />
+                  ))}
+                </span>
+              </div>
               <BeepMascot
                 mood={mascotMood}
                 accentRgb={mascotAccent}
-                badgeIcon={mascotBadge}
                 size="lg"
                 note={note}
+                voice={voice}
                 onClick={() => {
                   soundEngine.unlock();
-                  soundEngine.play('giggle');
-                  setMascot('cheering', '🎉');
-                  triggerConfetti();
+                  const next = VOICES[(VOICES.indexOf(voice) + 1) % VOICES.length];
+                  setVoice(next);
+                  soundEngine.playNote(note?.keyIndex ?? 4, next);
+                  setMascot('cheering');
                 }}
               />
             </div>
@@ -658,7 +678,7 @@ export function App() {
                 size="md"
                 interactive
               />
-              {note === 0 && (
+              {!note && (
                 <span className="tap-cue" aria-hidden="true">
                   <Pointer fill="white" strokeWidth={2.2} />
                 </span>
@@ -670,7 +690,7 @@ export function App() {
             {(
               [
                 ['lights', 'Light Lab'],
-                ['arcade', 'Play Games'],
+                ['arcade', 'Arcade'],
                 ['blocks', 'Magic Blocks'],
               ] as const
             ).map(([id, title]) => (
@@ -682,6 +702,7 @@ export function App() {
               >
                 <DoorArt mode={id} />
                 <span className="door-title">{title}</span>
+                <ArrowUpRight className="door-arrow" aria-hidden="true" />
               </button>
             ))}
           </section>
@@ -727,13 +748,12 @@ export function App() {
               <BeepMascot
                 mood={mascotMood}
                 accentRgb={mascotAccent}
-                badgeIcon={mascotBadge && mascotBadge.length <= 4 ? mascotBadge : undefined}
-                label={mascotBadge && mascotBadge.length > 4 ? mascotBadge : undefined}
+                label={mascotBadge}
                 size="sm"
                 onClick={() => {
                   soundEngine.unlock();
                   soundEngine.play('giggle');
-                  setMascot('cheering', '✨');
+                  setMascot('cheering', 'Beep!');
                 }}
               />
 
@@ -757,10 +777,11 @@ export function App() {
                   soundEngine.play('tap');
                   setShowKeyHints((v) => !v);
                 }}
+                aria-pressed={showKeyHints}
                 aria-label="Toggle keyboard shortcut hints"
               >
                 <Keyboard size={15} />
-                <span>{showKeyHints ? 'Keys: ON' : 'Keys: 1-V'}</span>
+                <span>{showKeyHints ? 'Hide keys' : 'Show keys'}</span>
               </button>
             </div>
           </aside>

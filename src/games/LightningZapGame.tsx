@@ -70,7 +70,7 @@ export function LightningZapGame({ runtime }: MiniGameProps) {
       phaseRef.current = 'charging';
       targetRef.current = null;
 
-      runtime.setMascot('thinking', 'Wait for the flash! ⚡');
+      runtime.setMascot('thinking', 'Wait for the flash…');
       runtime.sound.play('countdown', 0);
 
       // Random anticipation delay (1.3s to 2.9s) so rhythm-mashing fails!
@@ -83,7 +83,7 @@ export function LightningZapGame({ runtime }: MiniGameProps) {
         setTargetKey(nextKey);
         setPhase('go');
         runtime.sound.play('countdown', 3);
-        runtime.setMascot('excited', 'ZAP IT NOW! ⚡');
+        runtime.setMascot('excited', 'Zap it!');
       }, delayMs);
     },
     [clearTimers, runtime, schedule],
@@ -118,7 +118,7 @@ export function LightningZapGame({ runtime }: MiniGameProps) {
         setWrongFlashKey(uiIndex);
         setWobbleTick((t) => t + 1);
         runtime.sound.play('giggle');
-        runtime.setMascot('oops', 'Too early! Wait for the flash! 🤭');
+        runtime.setMascot('oops', 'Too early. Wait for it.');
 
         // Flash warm pink warning on LEDs then cleanly restart the wait
         const warnFrame = makeBlankFrame();
@@ -153,7 +153,7 @@ export function LightningZapGame({ runtime }: MiniGameProps) {
         runtime.sound.play('zap');
         if (result.tierInfo.tier === 'supersonic') {
           runtime.sound.play('sparkle');
-          runtime.setMascot('cheering', `SUPER SONIC! ${result.reactionMs}ms! 🚀`);
+          runtime.setMascot('cheering', `Sonic! ${result.reactionMs} ms`);
         } else {
           runtime.setMascot('happy', `${result.tierInfo.label} ${result.reactionMs}ms!`);
         }
@@ -174,14 +174,12 @@ export function LightningZapGame({ runtime }: MiniGameProps) {
             setTargetKey(null);
             runtime.sound.play('win');
             runtime.triggerConfetti();
-            runtime.setMascot('cheering', `Fastest: ${summary.fastestMs}ms! 🏆`);
+            runtime.setMascot('cheering', `Best ${summary.fastestMs} ms`);
 
             setRecord((prev) => {
               const updated: LightningRecord = {
                 bestMs:
-                  prev.bestMs === null
-                    ? summary.fastestMs
-                    : Math.min(prev.bestMs, summary.fastestMs),
+                  prev.bestMs === null ? summary.fastestMs : Math.min(prev.bestMs, summary.fastestMs),
                 bestAvgMs:
                   prev.bestAvgMs === null
                     ? summary.averageMs
@@ -250,7 +248,7 @@ export function LightningZapGame({ runtime }: MiniGameProps) {
 
   // Clean up on unmount
   useEffect(() => {
-    runtime.setMascot('excited', 'Ready for Lightning Zap? ⚡');
+    runtime.setMascot('excited', 'Wait for the bolt.');
     return () => {
       clearTimers();
       runtime.clearKeys();
@@ -291,7 +289,7 @@ export function LightningZapGame({ runtime }: MiniGameProps) {
       </div>
       <div className="game-split">
         <div className="game-instrument">
-          <svg viewBox="0 0 240 138" className="zap-dial" aria-label="Lightning Rocket Speedometer">
+          <svg viewBox="0 0 240 138" className="zap-dial" aria-label="Lightning reaction gauge">
             <path
               d="M5 133V120a115 115 0 0 1 230 0V133Z"
               fill="#fffdf1"
@@ -321,16 +319,11 @@ export function LightningZapGame({ runtime }: MiniGameProps) {
               transform={`rotate(${needlePct * 1.8 - 90} 120 120)`}
               style={{ transition: 'transform 200ms ease-out' }}
             >
-              <path
-                d="M112 120L120 21L128 120Z"
-                fill="#ff493e"
-                stroke="currentColor"
-                strokeWidth="3"
-              />
+              <path d="M112 120L120 21L128 120Z" fill="#ff493e" stroke="currentColor" strokeWidth="3" />
             </g>
             <circle cx="120" cy="120" r="10" fill="currentColor" />
           </svg>
-          <strong className="zap-readout">
+          <strong className="zap-readout" data-phase={phase}>
             {phase === 'charging' ? (
               <>
                 <Hand /> Wait…
@@ -351,9 +344,7 @@ export function LightningZapGame({ runtime }: MiniGameProps) {
             )}
           </strong>
           {phase === 'round-hit' && lastTier && (
-            <span className="arcade-pill arcade-bounce">
-              {lastTier.emoji} {lastTier.label}
-            </span>
+            <span className="arcade-pill arcade-bounce">{lastTier.label}</span>
           )}
           {phase === 'summary' && (
             <span>
@@ -421,8 +412,8 @@ export function LightningZapGame({ runtime }: MiniGameProps) {
       </div>
       <div className="game-row zap-splits">
         {timesMs.map((ms, i) => (
-          <span key={i} className="arcade-pill">
-            {classifyReactionMs(ms).emoji} {ms}ms
+          <span key={i} className="arcade-pill" title={classifyReactionMs(ms).label}>
+            {ms} ms
           </span>
         ))}
       </div>

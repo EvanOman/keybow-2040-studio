@@ -179,7 +179,7 @@ export function BeatMonsterJamGame({ runtime }: MiniGameProps) {
   }, [currentStep, flashingKeys, loopPlaying, pattern, runtime]);
 
   useEffect(() => {
-    runtime.setMascot('dancing', 'Jam with the Beat Monsters! 🥁🎵');
+    runtime.setMascot('dancing', 'Tap a pad. Build a beat.');
     return () => {
       runtime.clearKeys();
     };
@@ -196,10 +196,7 @@ export function BeatMonsterJamGame({ runtime }: MiniGameProps) {
     const next = !recordMode;
     setRecordMode(next);
     if (next) setLoopPlaying(true);
-    runtime.setMascot(
-      next ? 'excited' : 'dancing',
-      next ? 'Recording your beat! 🔴' : 'Jamming! 🥁',
-    );
+    runtime.setMascot(next ? 'excited' : 'dancing', next ? 'Recording…' : 'Loop on');
   };
 
   const clearLoop = () => {
@@ -217,12 +214,7 @@ export function BeatMonsterJamGame({ runtime }: MiniGameProps) {
   return (
     <div className="arcade-stage band">
       <div className="game-row">
-        <button
-          type="button"
-          className="arcade-btn"
-          aria-pressed={loopPlaying}
-          onClick={toggleLoop}
-        >
+        <button type="button" className="arcade-btn" aria-pressed={loopPlaying} onClick={toggleLoop}>
           {loopPlaying ? (
             <>
               <Square size={18} fill="currentColor" /> Stop Loop
@@ -233,17 +225,12 @@ export function BeatMonsterJamGame({ runtime }: MiniGameProps) {
             </>
           )}
         </button>
-        <button
-          type="button"
-          className="arcade-btn"
-          aria-pressed={recordMode}
-          onClick={toggleRecord}
-        >
+        <button type="button" className="arcade-btn" aria-pressed={recordMode} onClick={toggleRecord}>
           <Circle size={18} fill="#ff493e" />
           {recordMode ? 'Recording' : 'Record'}
         </button>
         <button type="button" className="arcade-btn" onClick={cycleTempo} title="Change Tempo">
-          {tempo === 'slow' ? '🐢' : tempo === 'medium' ? '🐇' : '🚀'} {TEMPO_BPMS[tempo]}
+          <span className="tempo">{TEMPO_BPMS[tempo]} BPM</span>
         </button>
         <button type="button" className="arcade-btn" onClick={clearLoop} aria-label="Clear Loop">
           <Trash2 size={18} />
