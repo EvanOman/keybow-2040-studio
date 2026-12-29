@@ -83,6 +83,7 @@ class TestKeybowctlCLI(unittest.TestCase):
         recorded_cmds.clear()
         with (
             mock.patch.object(Path, "is_file", return_value=True),
+            mock.patch.object(Path, "exists", return_value=True),
             mock.patch("shutil.which", return_value="/usr/bin/node"),
         ):
             rc2 = cli.dispatch_rp2040_probe(["--steps", "1000"], runner_fn=fake_run)
@@ -90,6 +91,15 @@ class TestKeybowctlCLI(unittest.TestCase):
         self.assertEqual(recorded_cmds[0][0], "/usr/bin/node")
         self.assertTrue(recorded_cmds[0][1].endswith("emulator/rp2040-cpu/run-probe.mjs"))
         self.assertEqual(recorded_cmds[0][2:], ["--steps", "1000"])
+
+        # Missing rp2040js dependency returns exit 2 with friendly install hint
+        with (
+            mock.patch.object(Path, "is_file", return_value=True),
+            mock.patch.object(Path, "exists", return_value=False),
+            mock.patch("shutil.which", return_value="/usr/bin/node"),
+        ):
+            rc_missing = cli.dispatch_rp2040_probe(["--steps", "1000"], runner_fn=fake_run)
+        self.assertEqual(rc_missing, 2)
 
     def test_firmware_backup_dry_run(self) -> None:
         proc = subprocess.run(
