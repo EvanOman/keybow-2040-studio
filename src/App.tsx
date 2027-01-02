@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   Blocks,
   Gamepad2,
@@ -7,7 +7,9 @@ import {
   ArrowUpRight,
   Keyboard,
   Lightbulb,
+  Moon,
   Plug,
+  Sun,
   Volume2,
   VolumeX,
 } from 'lucide-react';
@@ -17,7 +19,7 @@ import { DoorArt } from './components/DoorArt';
 import { BeepMascot } from './components/BeepMascot';
 import { ConfettiCanvas, type ConfettiCanvasHandle } from './components/ConfettiCanvas';
 import { KeybowPad } from './components/KeybowPad';
-import { ArcadeHub } from './games';
+import { ARCADE_GAMES, ArcadeHub } from './games';
 import {
   ChaosMockTransport,
   ConnectionDrawer,
@@ -51,11 +53,27 @@ import {
 } from './shared/types';
 import { LightLab } from './studio';
 
+type StudioTheme = 'light' | 'dark';
+const DARK_SCHEME = '(prefers-color-scheme: dark)';
+
+type StudioRoute =
+  | { mode: Exclude<StudioMode, 'arcade'> }
+  | { mode: 'arcade'; gameId: string | null };
+
+function readStudioRoute(): StudioRoute {
+  const [mode, gameId] = window.location.hash.slice(1).split('/');
+  if (mode === 'arcade') {
+    return { mode, gameId: ARCADE_GAMES.some((game) => game.id === gameId) ? gameId : null };
+  }
+  return { mode: mode === 'lights' || mode === 'blocks' ? mode : 'home' };
+}
+
 interface StudioPrefs {
   rotation: RotationDegrees;
   brightness: number;
   muted: boolean;
   showKeyHints: boolean;
+  theme?: StudioTheme;
 }
 
 // Leave time for the physical board to scan keys between full LED updates.
@@ -90,7 +108,8 @@ function isValidPrefs(val: unknown): val is StudioPrefs {
   const validBright = typeof o.brightness === 'number' && Number.isFinite(o.brightness);
   const validMuted = typeof o.muted === 'boolean';
   const validHints = typeof o.showKeyHints === 'boolean';
-  return validRot && validBright && validMuted && validHints;
+  const validTheme = o.theme === undefined || o.theme === 'light' || o.theme === 'dark';
+  return validRot && validBright && validMuted && validHints && validTheme;
 }
 
 export function App() {
@@ -99,8 +118,12 @@ export function App() {
     [],
   );
 
-  const [mode, setMode] = useState<StudioMode>('home');
-  const [activeGameId, setActiveGameId] = useState<string | null>(null);
+  const [route, setRoute] = useState(readStudioRoute);
+  const mode = route.mode;
+  const activeGameId = route.mode === 'arcade' ? route.gameId : null;
+  const [themeOverride, setThemeOverride] = useState(initialPrefs.theme);
+  const [systemDark, setSystemDark] = useState(() => window.matchMedia(DARK_SCHEME).matches);
+  const theme = themeOverride ?? (systemDark ? 'dark' : 'light');
   const [rotation, setRotation] = useState<RotationDegrees>(initialPrefs.rotation);
   const [brightness, setBrightness] = useState<number>(
     Math.max(10, Math.min(100, initialPrefs.brightness)),
@@ -145,6 +168,38 @@ export function App() {
   const [snapshot, setSnapshot] = useState<ConnectionSnapshot>(() => transportRef.current.getSnapshot());
   const physicalPadConnected = snapshot.state === 'connected' && !snapshot.isSimulated;
 
+  useLayoutEffect(() => {
+    document.documentElement.dataset.theme = theme;
+  }, [theme]);
+
+  useEffect(() => {
+    if (themeOverride) return;
+    const media = window.matchMedia(DARK_SCHEME);
+    const update = () => setSystemDark(media.matches);
+    update();
+    media.addEventListener('change', update);
+    return () => media.removeEventListener('change', update);
+  }, [themeOverride]);
+
+  useEffect(() => {
+    const restoreRoute = () => setRoute(readStudioRoute());
+    window.addEventListener('popstate', restoreRoute);
+    return () => window.removeEventListener('popstate', restoreRoute);
+  }, []);
+
+  const navigate = useCallback((next: StudioRoute, replace = false) => {
+    const url = new URL(window.location.href);
+    const gameId = next.mode === 'arcade' ? next.gameId : null;
+    url.hash = gameId ? `arcade/${gameId}` : next.mode === 'home' ? '' : next.mode;
+    if (url.href !== window.location.href) {
+      const state = gameId ? { fromArcadeIndex: true } : null;
+      if (replace) window.history.replaceState(state, '', url);
+      else window.history.pushState(state, '', url);
+      window.scrollTo(0, 0);
+    }
+    setRoute(next);
+  }, []);
+
   // Persist user preferences safely
   useEffect(() => {
     soundEngine.setMuted(muted);
@@ -153,8 +208,9 @@ export function App() {
       brightness,
       muted,
       showKeyHints,
+      theme: themeOverride,
     });
-  }, [rotation, brightness, muted, showKeyHints]);
+  }, [rotation, brightness, muted, showKeyHints, themeOverride]);
 
   // Push LED frame to active hardware transport (deduped)
   const syncFrameToHardware = useCallback((uiFrame: LEDFrame, force = false) => {
@@ -508,29 +564,37 @@ export function App() {
     [dispatchKeyEvent],
   );
 
-  const handleOpenMode = useCallback(
-    (nextMode: StudioMode) => {
-      soundEngine.unlock();
-      soundEngine.play('pop');
-      if (nextMode === modeRef.current) return;
-      setMode(nextMode);
-      if (nextMode !== 'arcade') {
-        setActiveGameId(null);
-      }
-      if (nextMode === 'home') {
-        setMascot('happy');
-      } else if (nextMode === 'lights') {
-        setMascot('happy', 'Pick a color. Tap a key.');
-      } else if (nextMode === 'arcade') {
-        setMascot('excited', 'Pick a game');
-      } else if (nextMode === 'blocks') {
-        // A stopped program has no output. Don't show leftover notes or a paint scene.
-        applyFrame(makeBlankFrame());
-        setMascot('thinking', 'Press RUN to start.');
-      }
-    },
-    [applyFrame, setMascot],
-  );
+  const handleSelectGame = useCallback((gameId: string | null) => {
+    if (gameId !== null) {
+      navigate({ mode: 'arcade', gameId });
+    } else if (window.history.state?.fromArcadeIndex) {
+      window.history.back();
+    } else {
+      navigate({ mode: 'arcade', gameId: null }, true);
+    }
+  }, [navigate]);
+
+  const handleOpenMode = useCallback((nextMode: StudioMode) => {
+    soundEngine.unlock();
+    soundEngine.play('pop');
+    if (nextMode === 'arcade') {
+      if (activeGameId) handleSelectGame(null);
+      else navigate({ mode: 'arcade', gameId: null });
+    } else if (nextMode !== mode) {
+      navigate({ mode: nextMode });
+    }
+  }, [activeGameId, handleSelectGame, mode, navigate]);
+
+  useEffect(() => {
+    if (mode === 'home') {
+      setMascot('happy');
+    } else if (mode === 'lights') {
+      setMascot('happy', 'Pick a color. Tap a key.');
+    } else if (mode === 'blocks') {
+      applyFrame(makeBlankFrame());
+      setMascot('thinking', 'Press RUN to start.');
+    }
+  }, [mode, applyFrame, setMascot]);
 
   // Connection drawer handlers
   const handleConnectWebSerial = useCallback(() => {
@@ -653,6 +717,17 @@ export function App() {
 
           <button
             type="button"
+            className="pill-btn theme-toggle"
+            onClick={() => setThemeOverride(theme === 'dark' ? 'light' : 'dark')}
+            aria-label="Dark mode"
+            aria-pressed={theme === 'dark'}
+            title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+          >
+            {theme === 'dark' ? <Sun size={21} /> : <Moon size={21} />}
+          </button>
+
+          <button
+            type="button"
             className="pill-btn"
             onClick={() => {
               soundEngine.unlock();
@@ -762,7 +837,7 @@ export function App() {
               <ArcadeHub
                 runtime={gameRuntime}
                 activeGameId={activeGameId}
-                onSelectGame={setActiveGameId}
+                onSelectGame={handleSelectGame}
               />
             )}
 

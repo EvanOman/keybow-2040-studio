@@ -15,6 +15,7 @@
  *  6. Magic Blocks RUN + add Rainbow Wave block + keypress trigger + STOP
  *  7. Connection Drawer Chaos Mock unplug (`UNPLUGGED — OFFLINE`) and replug recovery
  *  8. Glow-Echo repeated hardware edges and input during mistake feedback
+ *  9. Dark mode persistence and direct Arcade navigation
  */
 
 import assert from 'node:assert/strict';
@@ -161,6 +162,50 @@ async function checkGlowEchoInput(context, baseUrl) {
     await page.clock.runFor(850);
     await page.getByText('Watch!', { exact: true }).waitFor();
     assert.equal(await page.getByLabel('2 hearts left').count(), 1);
+  } finally {
+    await page.close();
+  }
+}
+
+async function checkThemeAndArcadeNavigation(context, baseUrl) {
+  const page = await context.newPage();
+  await page.setViewportSize({ width: 320, height: 730 });
+  try {
+    await page.emulateMedia({ colorScheme: 'light' });
+    await page.goto(baseUrl);
+    await page.locator('html[data-theme="light"]').waitFor();
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await page.locator('html[data-theme="dark"]').waitFor();
+
+    const toggle = page.locator('button.theme-toggle');
+    await toggle.click();
+    await page.locator('html[data-theme="light"]').waitFor();
+    await toggle.click();
+    await page.locator('html[data-theme="dark"]').waitFor();
+    await page.emulateMedia({ colorScheme: 'light' });
+
+    await page.click('button.door-card:has-text("Arcade")');
+    const index = page.getByRole('region', { name: 'Arcade Game Launcher' });
+    const game = page.getByRole('region', { name: 'Glow-Echo', exact: true });
+    const openGame = () => index.getByRole('button', { name: /Glow-Echo/ }).click();
+
+    await openGame();
+    await game.waitFor();
+    await page.reload();
+    await page.locator('html[data-theme="dark"]').waitFor();
+    await game.waitFor();
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320);
+
+    await page.goBack();
+    await index.waitFor();
+    await page.goForward();
+    await game.waitFor();
+    await page.click('button.mode-nav-btn:has-text("Games")');
+    await index.waitFor();
+    await openGame();
+    await game.getByRole('button', { name: 'All Games' }).click();
+    await index.waitFor();
+    assert.equal(new URL(page.url()).hash, '#arcade');
   } finally {
     await page.close();
   }
@@ -338,9 +383,12 @@ async function main() {
     await checkGlowEchoInput(context, baseUrl);
     console.log('[e2e] PASS 8: Glow-Echo ignored duplicate key-downs and rejected input during mistake feedback');
 
+    await checkThemeAndArcadeNavigation(context, baseUrl);
+    console.log('[e2e] PASS 9: Dark mode persisted and Arcade navigation returned directly to the index');
+
     assert.deepEqual(pageErrors, [], `Unexpected page errors: ${pageErrors.join('; ')}`);
     assert.deepEqual(failedResponses, [], `Unexpected HTTP 4xx/5xx responses: ${failedResponses.join('; ')}`);
-    console.log('[e2e] ALL 8 BROWSER E2E INTEGRATION CHECKS PASSED!');
+    console.log('[e2e] ALL 9 BROWSER E2E INTEGRATION CHECKS PASSED!');
   } finally {
     if (browser) {
       await browser.close().catch(() => {});

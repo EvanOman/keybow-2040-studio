@@ -360,3 +360,31 @@
     opacity: 0;
   }
 }
+
+:root[data-theme='dark'] .arcade-card {
+  background: #233039;
+  color: var(--ink);
+  border-color: var(--seam);
+  box-shadow: inset 0 2px var(--rim-light), 0 5px var(--case-shadow);
+}
+
+:root[data-theme='dark'] .game-label {
+  background: var(--recess);
+  color: var(--foreground);
+}
+
+:root[data-theme='dark'] .game-caption {
+  color: var(--muted-foreground);
+}
+
+:root[data-theme='dark'] .arcade-btn:not(.arcade-btn-primary, [aria-pressed='true']) {
+  background: var(--button-face);
+  color: var(--foreground);
+  border-color: var(--seam);
+  box-shadow: inset 0 1px var(--rim-light), 0 3px var(--case-shadow);
+}
+
+:root[data-theme='dark'] .arcade-stage {
+  border-color: var(--seam);
+  box-shadow: inset 0 2px #ffffff18, 0 5px var(--case-shadow);
+}

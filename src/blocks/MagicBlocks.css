@@ -630,3 +630,39 @@
     animation: none;
   }
 }
+
+:root[data-theme='dark'] .mb-root {
+  --case: var(--panel);
+  --plate: #1b272d;
+  color: var(--foreground);
+}
+
+:root[data-theme='dark'] :is(.mb-toolbar, .mb-palette) {
+  box-shadow: inset 0 2px var(--rim-light), 0 4px var(--case-shadow);
+}
+
+:root[data-theme='dark'] :is(.mb-drawer, .mb-popover) {
+  background: var(--panel);
+  color: var(--foreground);
+}
+
+:root[data-theme='dark'] .mb-root :is(.mb-tool-btn, .mb-palette-item, .mb-recipe-card, .mb-picker-opt, .mb-drop-hint) {
+  background: var(--button-face);
+  color: var(--foreground);
+  box-shadow: inset 0 1px var(--rim-light), 0 3px var(--case-shadow);
+}
+
+:root[data-theme='dark'] .mb-root :is(.mb-tool-btn[aria-expanded='true'], .mb-picker-opt[aria-pressed='true'],
+  .mb-drop-hint[data-targeted='true']) {
+  background: var(--sun);
+  color: var(--ink);
+}
+
+:root[data-theme='dark'] :is(.mb-palette-symbol, .mb-block, .mb-rule-stack) {
+  color: var(--ink);
+}
+
+:root[data-theme='dark'] :is(.mb-json-area, .mb-code-pre) {
+  background: var(--recess);
+  color: var(--foreground);
+}

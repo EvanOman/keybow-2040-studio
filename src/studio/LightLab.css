@@ -461,3 +461,48 @@
     gap: 8px;
   }
 }
+
+:root[data-theme='dark'] .ll-root {
+  background: var(--panel);
+  color: var(--foreground);
+}
+
+:root[data-theme='dark'] .ll-screen {
+  border-color: var(--seam);
+  box-shadow: inset 0 3px var(--case-shadow);
+}
+
+:root[data-theme='dark'] .ll-root button {
+  border-color: var(--seam);
+  background: var(--button-face);
+  box-shadow: inset 0 1px var(--rim-light), 0 3px var(--case-shadow);
+}
+
+:root[data-theme='dark'] .ll-swatch-row .ll-swatch {
+  box-shadow: 0 3px var(--case-shadow);
+}
+
+:root[data-theme='dark'] .ll-bottom-row section {
+  background: var(--recess);
+  border-color: var(--seam);
+}
+
+:root[data-theme='dark'] .ll-tools button {
+  color: var(--ink);
+  background: var(--cyan);
+}
+
+:root[data-theme='dark'] .ll-favorites [role='status']:not(:empty) {
+  color: var(--ink);
+}
+
+:root[data-theme='dark'] .ll-tools button:nth-of-type(2) {
+  background: #ffad91;
+}
+
+:root[data-theme='dark'] .ll-root button:is([aria-checked='true'], [aria-pressed='true']),
+:root[data-theme='dark'] .ll-slot-card[data-saved='true'] .ll-slot-actions button:first-child {
+  color: var(--ink);
+  background: var(--lime);
+  box-shadow: inset 0 2px #19232840;
+}
