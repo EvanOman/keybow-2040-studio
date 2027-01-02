@@ -121,7 +121,11 @@ class _RealFirmwarePTYHarness:
         board_mod = types.ModuleType("board")
         for i in range(16):
             setattr(board_mod, f"SW{i}", i)
-        board_mod.I2C = lambda: object()  # type: ignore[attr-defined]
+        board_mod.SCL = 5  # type: ignore[attr-defined]
+        board_mod.SDA = 4  # type: ignore[attr-defined]
+
+        busio_mod = types.ModuleType("busio")
+        busio_mod.I2C = lambda scl, sda, *, frequency: object()  # type: ignore[attr-defined]
 
         keypad_mod = types.ModuleType("keypad")
         keypad_mod.Keys = _FakeKeys  # type: ignore[attr-defined]
@@ -139,6 +143,7 @@ class _RealFirmwarePTYHarness:
 
         injected = {
             "board": board_mod,
+            "busio": busio_mod,
             "keypad": keypad_mod,
             "supervisor": supervisor_mod,
             "usb_cdc": usb_cdc_mod,
