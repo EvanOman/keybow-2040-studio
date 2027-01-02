@@ -14,6 +14,7 @@
  *  5. Arcade gameplay: Boop the Frogs! real keyboard scoring + Lightning Zap reaction flow
  *  6. Magic Blocks RUN + add Rainbow Wave block + keypress trigger + STOP
  *  7. Connection Drawer Chaos Mock unplug (`UNPLUGGED — OFFLINE`) and replug recovery
+ *  8. Glow-Echo repeated hardware edges and input during mistake feedback
  */
 
 import assert from 'node:assert/strict';
@@ -93,6 +94,75 @@ async function launchBrowser() {
       executablePath: fallback,
       args: ['--no-sandbox'],
     });
+  }
+}
+
+async function checkGlowEchoInput(context, baseUrl) {
+  const page = await context.newPage();
+  page.setDefaultTimeout(6500);
+  let keySocket;
+  try {
+    await page.clock.install();
+    await page.routeWebSocket('**/ws/device', (socket) => {
+      keySocket = socket;
+      socket.connectToServer();
+    });
+    await page.goto(`${baseUrl}/?bridge=1`);
+    await page.click('button.door-card:has-text("Arcade")');
+    await page.click('button:has-text("Glow-Echo")');
+    await page.getByRole('button', { name: 'Play!', exact: true }).click();
+    const now = await page.evaluate(() => Date.now());
+    await page.clock.pauseAt(now + 150);
+
+    const lit = page.locator('.arcade-tile:has(.arcade-ring-burst)');
+    const matched = page.locator('.echo-sequence [data-matched="true"]');
+    const copy = page.getByText('Copy!', { exact: true });
+    const nextNote = async () => {
+      const label = await lit.getAttribute('aria-label');
+      return Number(label.split(' ').at(-1)) - 1;
+    };
+    let deviceMs = 0;
+    const sendEdge = (ui, down) => {
+      const k = (ui % 4) * 4 + 3 - Math.floor(ui / 4);
+      keySocket.send(JSON.stringify({ t: 'key', k, down, ms: ++deviceMs }));
+    };
+
+    await page.clock.runFor(400);
+    const firstNote = await nextNote();
+    await page.clock.runFor(800);
+    await copy.waitFor();
+    sendEdge(firstNote, 1);
+    sendEdge(firstNote, 0);
+    await page.getByText('Matched!', { exact: true }).waitFor();
+
+    await page.clock.runFor(2250);
+    const secondNote = await nextNote();
+    await page.clock.runFor(650);
+    await copy.waitFor();
+    const firstPadKey = page.locator(`.kb-key-btn[data-key-index="${firstNote}"]`);
+    sendEdge(firstNote, 1);
+    await firstPadKey.and(page.locator('[data-pressed="true"]')).waitFor();
+    sendEdge(firstNote, 1);
+    sendEdge(firstNote, 0);
+    await firstPadKey.and(page.locator('[data-pressed="false"]')).waitFor();
+    assert.equal(await matched.count(), 1);
+    assert.equal(await copy.count(), 1);
+    sendEdge(secondNote, 1);
+    sendEdge(secondNote, 0);
+    await page.getByText('Matched!', { exact: true }).waitFor();
+
+    await page.clock.runFor(3600);
+    await copy.waitFor();
+    const wrongNote = (firstNote + 1) % 16;
+    sendEdge(wrongNote, 1);
+    sendEdge(wrongNote, 0);
+    sendEdge((wrongNote + 1) % 16, 1);
+    await page.getByLabel('2 hearts left').waitFor();
+    await page.clock.runFor(850);
+    await page.getByText('Watch!', { exact: true }).waitFor();
+    assert.equal(await page.getByLabel('2 hearts left').count(), 1);
+  } finally {
+    await page.close();
   }
 }
 
@@ -265,9 +335,12 @@ async function main() {
     );
     console.log('[e2e] PASS 7: Connection Drawer Chaos Mock unplug & replug recovery verified');
 
+    await checkGlowEchoInput(context, baseUrl);
+    console.log('[e2e] PASS 8: Glow-Echo ignored duplicate key-downs and rejected input during mistake feedback');
+
     assert.deepEqual(pageErrors, [], `Unexpected page errors: ${pageErrors.join('; ')}`);
     assert.deepEqual(failedResponses, [], `Unexpected HTTP 4xx/5xx responses: ${failedResponses.join('; ')}`);
-    console.log('[e2e] ALL 7 BROWSER E2E INTEGRATION CHECKS PASSED!');
+    console.log('[e2e] ALL 8 BROWSER E2E INTEGRATION CHECKS PASSED!');
   } finally {
     if (browser) {
       await browser.close().catch(() => {});

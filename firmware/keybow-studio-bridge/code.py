@@ -34,6 +34,7 @@ import math
 import time
 
 import board
+import busio
 import keypad
 import supervisor
 import usb_cdc
@@ -147,7 +148,8 @@ class KeybowStudioFirmware:
     """Non-blocking controller for Keybow 2040 keys, LEDs, idle show, and NDJSON CDC."""
 
     def __init__(self):
-        self.i2c = board.I2C()
+        # Keep full LED updates short enough to service USB and key events between frames.
+        self.i2c = busio.I2C(board.SCL, board.SDA, frequency=400_000)
         self.display = Keybow2040(self.i2c)
         self.keys = keypad.Keys(
             KEY_PINS,
@@ -472,8 +474,8 @@ class KeybowStudioFirmware:
 
     def step(self):
         now_ms = ticks_ms()
-        self._poll_serial()
         self._poll_keys(now_ms)
+        self._poll_serial()
         self._render_idle(now_ms)
 
 

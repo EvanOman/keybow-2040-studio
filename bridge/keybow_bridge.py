@@ -528,18 +528,24 @@ class SerialDeviceManager:
             fd = self._fd
             if fd is None:
                 return False
+            deadline = time.monotonic() + 0.25
             try:
                 view = memoryview(payload)
-                written = 0
-                while written < len(payload):
-                    n = os.write(fd, view[written:])
-                    if n <= 0:
-                        return False
-                    written += n
+                while view:
+                    try:
+                        written = os.write(fd, view)
+                    except BlockingIOError:
+                        remaining = max(0.0, deadline - time.monotonic())
+                        if not remaining or not select.select([], [fd], [], remaining)[1]:
+                            raise TimeoutError("timed out waiting for USB serial to accept data")
+                        continue
+                    if written <= 0:
+                        raise OSError("USB serial write made no progress")
+                    view = view[written:]
                 return True
             except OSError as exc:
                 self._set_error(f"Serial write failed: {exc}")
-                self._close_fd()
+                self._close_fd_locked()
                 return False
 
     def _set_state(
@@ -573,13 +579,16 @@ class SerialDeviceManager:
 
     def _close_fd(self) -> None:
         with self._write_lock:
-            fd = self._fd
-            self._fd = None
-            if fd is not None:
-                try:
-                    os.close(fd)
-                except OSError:
-                    pass
+            self._close_fd_locked()
+
+    def _close_fd_locked(self) -> None:
+        fd = self._fd
+        self._fd = None
+        if fd is not None:
+            try:
+                os.close(fd)
+            except OSError:
+                pass
 
     def _probe_port(self, port_path: str) -> Optional[tuple[int, dict[str, Any], bytes]]:
         """Open candidate port, send hello, and verify Keybow Wonder Studio reply."""

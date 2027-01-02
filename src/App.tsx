@@ -58,6 +58,9 @@ interface StudioPrefs {
   showKeyHints: boolean;
 }
 
+// Leave time for the physical board to scan keys between full LED updates.
+const PHYSICAL_FRAME_INTERVAL_MS = 84;
+
 const PREFS_STORAGE_KEY = 'keybow_studio_prefs_v1';
 
 const VOICES = ['marimba', 'synth', 'bell', 'bass'] as const;
@@ -122,7 +125,7 @@ export function App() {
   const ledsRef = useRef<LEDFrame>(leds);
   ledsRef.current = leds;
   const pressedRef = useRef<Set<number>>(pressedKeys);
-  pressedRef.current = pressedKeys;
+  const heldKeysRef = useRef(new Map<KeyEvent['source'], Map<number, number>>());
   const rotationRef = useRef<RotationDegrees>(rotation);
   rotationRef.current = rotation;
   const brightnessRef = useRef<number>(brightness);
@@ -140,6 +143,7 @@ export function App() {
   const transportRef = useRef<KeybowTransport>(new VirtualKeybowTransport());
   const chaosRef = useRef<ChaosMockTransport | null>(null);
   const [snapshot, setSnapshot] = useState<ConnectionSnapshot>(() => transportRef.current.getSnapshot());
+  const physicalPadConnected = snapshot.state === 'connected' && !snapshot.isSimulated;
 
   // Persist user preferences safely
   useEffect(() => {
@@ -191,12 +195,18 @@ export function App() {
   const dispatchKeyEvent = useCallback(
     (uiIndex: number, hwIndex: number, pressed: boolean, source: KeyEvent['source']) => {
       if (uiIndex < 0 || uiIndex > 15) return;
+      const physical = source === 'hardware' || source === 'mock';
+      const key = physical ? hwIndex : uiIndex;
+      const held = heldKeysRef.current.get(source) ?? new Map<number, number>();
+      const heldUiIndex = held.get(key);
+      if (pressed === (heldUiIndex !== undefined)) return;
       soundEngine.unlock();
 
-      // Orientation calibration capture (real or mock hardware press)
-      if (calibratingRef.current && pressed) {
+      if (calibratingRef.current && pressed && physical) {
         const detected = rotationForTopLeftHwKey(hwIndex);
         if (detected !== null) {
+          rotationRef.current = detected;
+          calibratingRef.current = false;
           setRotation(detected);
           setCalibrating(false);
           soundEngine.play('sparkle');
@@ -209,16 +219,21 @@ export function App() {
         return;
       }
 
-      setPressedKeys((prev) => {
-        const has = prev.has(uiIndex);
-        if (pressed && has) return prev;
-        if (!pressed && !has) return prev;
-        const next = new Set(prev);
-        if (pressed) next.add(uiIndex);
-        else next.delete(uiIndex);
-        pressedRef.current = next;
-        return next;
-      });
+      if (pressed) {
+        held.set(key, uiIndex);
+        heldKeysRef.current.set(source, held);
+      } else {
+        held.delete(key);
+        uiIndex = heldUiIndex!;
+      }
+
+      const next = new Set<number>();
+      for (const keys of heldKeysRef.current.values()) {
+        for (const index of keys.values()) next.add(index);
+      }
+      if (pressedRef.current.has(uiIndex) === next.has(uiIndex)) return;
+      pressedRef.current = next;
+      setPressedKeys(next);
 
       const ev: KeyEvent = {
         uiIndex,
@@ -250,6 +265,15 @@ export function App() {
     [setMascot, triggerConfetti],
   );
 
+  const releaseKeys = useCallback((source: KeyEvent['source']) => {
+    for (const [key, ui] of heldKeysRef.current.get(source) ?? []) {
+      const hw = source === 'hardware' || source === 'mock'
+        ? key
+        : uiIndexToHwIndex(ui, rotationRef.current);
+      dispatchKeyEvent(ui, hw, false, source);
+    }
+  }, [dispatchKeyEvent]);
+
   // Swap active hardware transport cleanly
   const attachTransport = useCallback(
     async (next: KeybowTransport, chaosInstance: ChaosMockTransport | null = null) => {
@@ -257,6 +281,8 @@ export function App() {
       transportRef.current = next;
       chaosRef.current = chaosInstance;
       lastSentHexRef.current = '';
+      releaseKeys('hardware');
+      releaseKeys('mock');
 
       try {
         await prev.disconnect();
@@ -265,6 +291,7 @@ export function App() {
       }
 
       const offKey = next.onKey((hwIndex, pressed) => {
+        if (transportRef.current !== next) return;
         const ui = hwIndexToUiIndex(hwIndex, rotationRef.current);
         const src: KeyEvent['source'] =
           next.kind === 'webserial' || next.kind === 'bridge-ws' ? 'hardware' : 'mock';
@@ -272,6 +299,11 @@ export function App() {
       });
 
       const offStatus = next.onStatus((nextSnap) => {
+        if (transportRef.current !== next) return;
+        if (nextSnap.state !== 'connected') {
+          releaseKeys('hardware');
+          releaseKeys('mock');
+        }
         setSnapshot(nextSnap);
         if (nextSnap.state === 'error' || nextSnap.state === 'reconnecting') {
           setDisconnectNotice(nextSnap.lastError || 'Keybow unplugged — still playable on screen!');
@@ -301,7 +333,7 @@ export function App() {
         offStatus();
       };
     },
-    [dispatchKeyEvent, syncFrameToHardware],
+    [dispatchKeyEvent, releaseKeys, syncFrameToHardware],
   );
 
   // Keep cleanup handle for active transport subscriptions
@@ -355,20 +387,22 @@ export function App() {
     };
 
     const onKeyUp = (e: KeyboardEvent) => {
-      if (isEditable(e.target)) return;
       const ui = KEYBOARD_KEY_TO_UI[e.key.toLowerCase()];
       if (ui === undefined) return;
       const hw = uiIndexToHwIndex(ui, rotationRef.current);
       dispatchKeyEvent(ui, hw, false, 'keyboard');
     };
 
+    const onBlur = () => releaseKeys('keyboard');
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup', onKeyUp);
+    window.addEventListener('blur', onBlur);
     return () => {
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
+      window.removeEventListener('blur', onBlur);
     };
-  }, [dispatchKeyEvent]);
+  }, [dispatchKeyEvent, releaseKeys]);
 
   // Front Door live ambient rainbow + tap ripple animation
   useEffect(() => {
@@ -378,7 +412,7 @@ export function App() {
 
     const animate = (now: number) => {
       frameId = requestAnimationFrame(animate);
-      if (now - lastTick < 55) return;
+      if (now - lastTick < (physicalPadConnected ? PHYSICAL_FRAME_INTERVAL_MS : 55)) return;
       lastTick = now;
 
       const next = makeBlankFrame();
@@ -424,7 +458,7 @@ export function App() {
 
     frameId = requestAnimationFrame(animate);
     return () => cancelAnimationFrame(frameId);
-  }, [mode, applyFrame]);
+  }, [mode, applyFrame, physicalPadConnected]);
 
   const subscribeKeys = useCallback((handler: (ev: KeyEvent) => void) => {
     keySubscribersRef.current.add(handler);
@@ -715,6 +749,7 @@ export function App() {
                 leds={leds}
                 pressedKeys={pressedKeys}
                 onFrameChange={applyFrame}
+                frameIntervalMs={physicalPadConnected ? PHYSICAL_FRAME_INTERVAL_MS : 32}
                 brightness={brightness}
                 onBrightnessChange={setBrightness}
                 sound={soundEngine}

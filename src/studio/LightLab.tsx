@@ -47,6 +47,7 @@ export interface LightLabProps {
   leds: LEDFrame;
   pressedKeys: ReadonlySet<number>;
   onFrameChange: (frame: LEDFrame) => void;
+  frameIntervalMs: number;
   brightness: number;
   onBrightnessChange: (v: number) => void;
   sound: SoundEngineAPI;
@@ -267,6 +268,7 @@ export function LightLab({
   leds,
   pressedKeys,
   onFrameChange,
+  frameIntervalMs,
   brightness,
   onBrightnessChange,
   sound,
@@ -431,7 +433,7 @@ export function LightLab({
     });
   }, [subscribeKeys, sound, onMascotChange, spawnVisualizerBurst]);
 
-  // Continuous 30fps LED animation driver + 60fps meter
+  // Drive the LED frames and update the meter every animation tick.
   useEffect(() => {
     let rafId = 0;
     let lastLedEmitMs = 0;
@@ -443,8 +445,7 @@ export function LightLab({
         ripplesRef.current = ripplesRef.current.filter((rp) => now - rp.startTimeMs <= maxAge);
       }
 
-      // Emit LED frames at ~30fps for silky physical USB-C streaming without saturating serial
-      if (now - lastLedEmitMs >= 32) {
+      if (now - lastLedEmitMs >= frameIntervalMs) {
         lastLedEmitMs = now;
         const nextFrame = renderStudioFrame(
           {
@@ -529,7 +530,7 @@ export function LightLab({
 
     rafId = window.requestAnimationFrame(tick);
     return () => window.cancelAnimationFrame(rafId);
-  }, []);
+  }, [frameIntervalMs]);
 
   const handleSelectMode = (nextMode: StudioAnimationId) => {
     setMode(nextMode);

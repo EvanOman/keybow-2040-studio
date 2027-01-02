@@ -17,7 +17,7 @@ function fireflyRgb(idx: number) {
   return hslToRgb((idx * 22.5 + 10) % 360, 0.95, 0.56);
 }
 
-type EchoPhase = 'idle' | 'watching' | 'copying' | 'replaying' | 'celebrating' | 'gameover';
+type EchoPhase = 'idle' | 'watching' | 'copying' | 'retry-pending' | 'replaying' | 'celebrating' | 'gameover';
 
 export function GlowEchoGame({ runtime }: MiniGameProps) {
   const [phase, setPhase] = useState<EchoPhase>('idle');
@@ -36,11 +36,6 @@ export function GlowEchoGame({ runtime }: MiniGameProps) {
   const inputIdxRef = useRef(0);
   const heartsRef = useRef(MAX_HEARTS);
   const timersRef = useRef<number[]>([]);
-
-  phaseRef.current = phase;
-  seqRef.current = sequence;
-  inputIdxRef.current = inputIndex;
-  heartsRef.current = hearts;
 
   const clearTimers = useCallback(() => {
     for (const id of timersRef.current) window.clearTimeout(id);
@@ -133,10 +128,12 @@ export function GlowEchoGame({ runtime }: MiniGameProps) {
         return;
       }
       if (phaseRef.current !== 'copying') return;
+      clearTimers();
 
       const evalResult = evaluateEchoInput(seqRef.current, inputIdxRef.current, uiIndex);
 
       if (evalResult.outcome === 'wrong-note') {
+        setActiveKey(null);
         setWrongKey(uiIndex);
         setWobbleTick((t) => t + 1);
         runtime.sound.play('boing');
@@ -149,7 +146,6 @@ export function GlowEchoGame({ runtime }: MiniGameProps) {
         runtime.setFrame(errFrame);
 
         if (nextHearts <= 0) {
-          clearTimers();
           phaseRef.current = 'gameover';
           setPhase('gameover');
           const completed = Math.max(0, seqRef.current.length - 1);
@@ -159,7 +155,8 @@ export function GlowEchoGame({ runtime }: MiniGameProps) {
             lightSingleKey(null);
           }, 600);
         } else {
-          // Gentle mercy replay of the current sequence!
+          phaseRef.current = 'retry-pending';
+          setPhase('retry-pending');
           runtime.setMascot('oops', 'Try again. Watch first.');
           schedule(() => {
             setWrongKey(null);
@@ -269,6 +266,8 @@ export function GlowEchoGame({ runtime }: MiniGameProps) {
               <Hand />
               Copy!
             </>
+          ) : phase === 'retry-pending' ? (
+            'Try again'
           ) : phase === 'celebrating' ? (
             'Matched!'
           ) : phase === 'gameover' ? (
